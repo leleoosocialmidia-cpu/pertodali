@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { circlePolygon, formatDistance, parseCoordinates } from "./coords";
+import { circlePolygon, formatDistance, haversineMeters, openingHoursPtBr, parseCoordinates } from "./coords";
 
 describe("parseCoordinates", () => {
   test.each([
@@ -25,4 +25,14 @@ test("circlePolygon fica a ~raio do centro", () => {
   expect(ring[0]).toEqual(ring[64]);
   // Ponto norte: 10 km ≈ 0,0899° de latitude
   expect(ring[0][1] + 23.55).toBeCloseTo(0.0899, 3);
+});
+
+test("haversineMeters: Sé → Paulista ≈ 2,7 km", () => {
+  const m = haversineMeters({ lat: -23.5505, lng: -46.6333 }, { lat: -23.563, lng: -46.656 });
+  expect(m).toBeGreaterThan(2600);
+  expect(m).toBeLessThan(2800);
+});
+
+test("openingHoursPtBr", () => {
+  expect(openingHoursPtBr("Tu-Su 09:00-17:00; Mo off")).toBe("ter-dom 09:00-17:00; seg fechado");
 });

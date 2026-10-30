@@ -28,7 +28,11 @@ export type NearbyItem = {
   distance_m: number;
   min_price?: number | null;
   moderation?: string;
+  fee?: string | null;
+  photo_url?: string | null;
 };
+
+type Facet = { id: string; label: string; count: number };
 
 type Option = { id: string; label: string };
 type GeoResult = { label: string; lat: number; lng: number; kind: string };
@@ -40,12 +44,13 @@ type Props = {
   accommodations: NearbyItem[];
   attractions: NearbyItem[];
   collection?: { total: number; done: number; oldestCollectedAt: string | null };
+  facets?: Facet[];
   error?: string;
 };
 
 const input = "rounded-md border border-zinc-300 bg-white px-2 py-1.5 dark:border-zinc-700 dark:bg-zinc-900";
 
-export function Explorer({ params, options, center, accommodations, attractions, collection, error }: Props) {
+export function Explorer({ params, options, center, accommodations, attractions, collection, facets = [], error }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [query, setQuery] = useState(center?.label === "Ponto no mapa" ? "" : (center?.label ?? ""));
@@ -144,7 +149,7 @@ export function Explorer({ params, options, center, accommodations, attractions,
 
       {center && (
         <>
-          <Filters params={params} options={options} />
+          <Filters params={params} options={options} facets={facets} />
           <nav aria-label="Modo de exibição" className="flex gap-1 text-sm">
             {(["lista", "cards", "mapa"] as const).map((v) => (
               <button key={v} onClick={() => navigate({ vista: v })} aria-pressed={view === v}
@@ -173,8 +178,8 @@ export function Explorer({ params, options, center, accommodations, attractions,
                   Até {radiusKm} km de <strong>{center.label}</strong>. Distâncias em linha reta.
                   {collection?.oldestCollectedAt && <> Dados coletados desde {new Date(collection.oldestCollectedAt).toLocaleDateString("pt-BR")}.</>}
                 </p>
-                <ResultSection title="Hospedagens" items={accommodations} center={center} cards={view === "cards"} link />
-                <ResultSection title="Atrações" items={attractions} center={center} cards={view === "cards"} />
+                <ResultSection title="Hospedagens" items={accommodations} center={center} cards={view === "cards"} basePath="/hospedagem" />
+                <ResultSection title="Atrações" items={attractions} center={center} cards={view === "cards"} basePath="/atracao" />
               </>
             )}
             <p className="mt-6 text-xs text-zinc-500">
@@ -188,8 +193,8 @@ export function Explorer({ params, options, center, accommodations, attractions,
   );
 }
 
-function Filters({ params, options }: Pick<Props, "params" | "options">) {
-  const active = (params.tipo?.length ?? 0) + (params.comod?.length ?? 0) + (params.nota ? 1 : 0) + (params.pmin || params.pmax ? 1 : 0);
+function Filters({ params, options, facets }: Pick<Props, "params" | "options"> & { facets: Facet[] }) {
+  const active = (params.tipo?.length ?? 0) + (params.comod?.length ?? 0) + (params.nota ? 1 : 0) + (params.pmin || params.pmax ? 1 : 0) + (params.cat?.length ?? 0) + (params.gratis ? 1 : 0);
   const keep = { lat: params.lat, lng: params.lng, r: params.r, label: params.label, vista: params.vista };
   return (
     <details className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800" open={active > 0}>
@@ -216,6 +221,21 @@ function Filters({ params, options }: Pick<Props, "params" | "options">) {
             ))}
           </div>
         </fieldset>
+        {facets.length > 0 && (
+          <fieldset>
+            <legend className="mb-1 font-medium">Atrações encontradas na área</legend>
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              {facets.map((f) => (
+                <label key={f.id} className="flex items-center gap-1.5">
+                  <input type="checkbox" name="cat" value={f.id} defaultChecked={params.cat?.includes(f.id)} /> {f.label} <span className="text-zinc-500">({f.count})</span>
+                </label>
+              ))}
+              <label className="flex items-center gap-1.5 font-medium">
+                <input type="checkbox" name="gratis" value="1" defaultChecked={params.gratis} /> Só entrada gratuita
+              </label>
+            </div>
+          </fieldset>
+        )}
         <div className="flex flex-wrap items-end gap-4">
           <label className="flex flex-col gap-1">Avaliação mínima
             <select name="nota" defaultValue={params.nota ?? ""} className={input}>
@@ -242,7 +262,7 @@ function Filters({ params, options }: Pick<Props, "params" | "options">) {
   );
 }
 
-function ResultSection({ title, items, center, cards, link = false }: { title: string; items: NearbyItem[]; center: LatLng; cards: boolean; link?: boolean }) {
+function ResultSection({ title, items, center, cards, basePath }: { title: string; items: NearbyItem[]; center: LatLng; cards: boolean; basePath: string }) {
   return (
     <section className="mt-4">
       <h2 className="font-semibold">{title} <span className="font-normal text-zinc-500">({items.length})</span></h2>
@@ -250,14 +270,14 @@ function ResultSection({ title, items, center, cards, link = false }: { title: s
         <p className="mt-1 text-sm text-zinc-500">Nada encontrado com estes critérios.</p>
       ) : (
         <ul className={cards ? "mt-2 grid gap-3 sm:grid-cols-2" : "mt-2 divide-y divide-zinc-200 dark:divide-zinc-800"}>
-          {items.map((item) => <ResultItem key={item.id} item={item} center={center} card={cards} link={link} />)}
+          {items.map((item) => <ResultItem key={item.id} item={item} center={center} card={cards} href={`${basePath}/${item.slug}${basePath === "/atracao" ? `?de=${center.lat.toFixed(5)},${center.lng.toFixed(5)}` : ""}`} />)}
         </ul>
       )}
     </section>
   );
 }
 
-function ResultItem({ item, center, card, link }: { item: NearbyItem; center: LatLng; card: boolean; link: boolean }) {
+function ResultItem({ item, center, card, href }: { item: NearbyItem; center: LatLng; card: boolean; href: string }) {
   const [road, setRoad] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -276,12 +296,13 @@ function ResultItem({ item, center, card, link }: { item: NearbyItem; center: La
 
   return (
     <li className={`flex flex-col gap-0.5 ${card ? "rounded-lg border border-zinc-200 p-3 dark:border-zinc-800" : "py-2"}`}>
+      {card && item.photo_url && (
+        // Foto do Wikimedia Commons com licença livre; autor e licença na página da atração.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={item.photo_url} alt="" loading="lazy" className="mb-2 aspect-video w-full rounded-md object-cover" />
+      )}
       <div className="flex justify-between gap-2">
-        {link ? (
-          <Link href={`/hospedagem/${item.slug}`} className="font-medium hover:underline">{item.name}</Link>
-        ) : (
-          <span className="font-medium">{item.name}</span>
-        )}
+        <Link href={href} className="font-medium hover:underline">{item.name}</Link>
         <span className="shrink-0 text-sm text-zinc-600 dark:text-zinc-400">{formatDistance(item.distance_m)}</span>
       </div>
       <span className="text-sm text-zinc-500">
@@ -289,6 +310,7 @@ function ResultItem({ item, center, card, link }: { item: NearbyItem; center: La
         {item.moderation === "pendente" && <span className="ml-2 rounded bg-amber-100 px-1.5 text-xs text-amber-900">Em análise</span>}
       </span>
       {item.min_price != null && <span className="text-sm">a partir de <strong>{formatBRL(item.min_price)}</strong> por diária</span>}
+      {item.fee && <span className="text-sm">Entrada {item.fee} <span className="text-zinc-500">(não verificado)</span></span>}
       {road ? (
         <span className="text-sm">{road}</span>
       ) : (

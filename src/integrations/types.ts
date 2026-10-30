@@ -21,6 +21,34 @@ export type NormalizedAccommodation = {
   raw: unknown;
 };
 
+export type NormalizedAttraction = {
+  integrationId: string;
+  externalId: string;
+  sourceUrl: string;
+  name: string;
+  categoryId: string;           // id de attraction_categories
+  lat: number;
+  lng: number;
+  address: string | null;
+  city: string | null;
+  state: string | null;
+  phone: string | null;
+  website: string | null;
+  description: string | null;
+  openingHours: string | null;
+  fee: "gratuito" | "pago" | null;
+  feeText: string | null;
+  wikidataId: string | null;
+  social: Record<string, string>;
+  raw: unknown;
+};
+
+export interface AttractionSource {
+  id: string;
+  enabled(): boolean;
+  fetchAttractions(bbox: BBox): Promise<NormalizedAttraction[]>;
+}
+
 export interface AccommodationSource {
   id: string;
   enabled(): boolean;

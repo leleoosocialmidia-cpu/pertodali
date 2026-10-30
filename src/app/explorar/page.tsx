@@ -3,8 +3,8 @@ import { after } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_RADIUS_KM, MAX_RADIUS_KM } from "@/modules/geo/coords";
-import { collectAccommodations, collectionStatus } from "@/modules/collection/collect";
-import { sortAccommodations, SORTS, VIEWS } from "@/modules/accommodations/sort";
+import { collectRegion, collectionStatus } from "@/modules/collection/collect";
+import { sortAccommodations, sortAttractions, SORTS, VIEWS } from "@/modules/accommodations/sort";
 import { Explorer, type NearbyItem } from "./Explorer";
 
 export const metadata = { title: "Explorar" };
@@ -22,6 +22,8 @@ const paramsSchema = z.object({
   nota: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().min(0).max(5).optional()),
   pmin: optNumber,
   pmax: optNumber,
+  cat: list,
+  gratis: z.preprocess((v) => v === "1", z.boolean()).optional(),
   ordem: z.enum(SORTS).catch("distancia").default("distancia"),
   vista: z.enum(VIEWS).catch("lista").default("lista"),
 });
@@ -56,19 +58,24 @@ async function Results({ searchParams }: Pick<PageProps<"/explorar">, "searchPar
   }
 
   const center = { lat: p.lat, lng: p.lng };
-  const [acc, att, status] = await Promise.all([
+  const [acc, att, status, attStatus] = await Promise.all([
     supabase.rpc("accommodations_nearby", {
       p_lat: p.lat, p_lng: p.lng, p_radius_km: p.r,
       p_types: p.tipo ?? null, p_amenities: p.comod ?? null, p_min_rating: p.nota ?? null,
       p_min_price: p.pmin ?? null, p_max_price: p.pmax ?? null,
     }),
     supabase.rpc("attractions_nearby", { p_lat: p.lat, p_lng: p.lng, p_radius_km: p.r }),
-    collectionStatus(center, p.r),
+    collectionStatus(center, p.r, "accommodation"),
+    collectionStatus(center, p.r, "attraction"),
   ]);
 
   // Coleta a região depois de responder: a próxima visita já mostra os dados novos.
-  if (status.done < status.total) {
-    after(() => collectAccommodations(center, p.r).catch((e) => console.error("coleta falhou", e)));
+  if (status.done < status.total || attStatus.done < attStatus.total) {
+    after(async () => {
+      for (const kind of ["accommodation", "attraction"] as const) {
+        await collectRegion(center, p.r, kind).catch((e) => console.error(`coleta ${kind} falhou`, e));
+      }
+    });
   }
 
   const typeLabel = new Map(options.types.map((t) => [t.id, t.label]));
@@ -80,7 +87,15 @@ async function Results({ searchParams }: Pick<PageProps<"/explorar">, "searchPar
     (acc.data ?? []).map((a: Row & { type_id: string }) => ({ ...a, typeLabel: typeLabel.get(a.type_id) ?? "" })),
     p.ordem,
   );
-  const attractions: NearbyItem[] = (att.data ?? []).map((a: Row & { category_id: string }) => ({ ...a, typeLabel: catLabel.get(a.category_id) ?? "" }));
+  const allAttractions: AttractionRow[] = (att.data ?? []).map((a: Omit<AttractionRow, "typeLabel">) => ({ ...a, typeLabel: catLabel.get(a.category_id) ?? "" }));
+  // Categorias dinâmicas: só as que existem na área, com contagem, para refinar a busca.
+  const facets = [...Map.groupBy(allAttractions, (a) => a.category_id)]
+    .map(([id, items]) => ({ id, label: catLabel.get(id) ?? id, count: items.length }))
+    .sort((a, b) => b.count - a.count);
+  const attractions: NearbyItem[] = sortAttractions(
+    allAttractions.filter((a) => (!p.cat || p.cat.includes(a.category_id)) && (!p.gratis || a.fee === "gratuito")),
+    p.ordem,
+  );
 
   return (
     <Explorer
@@ -89,10 +104,12 @@ async function Results({ searchParams }: Pick<PageProps<"/explorar">, "searchPar
       center={{ ...center, label: p.label }}
       accommodations={accommodations}
       attractions={attractions}
-      collection={status}
+      collection={{ total: status.total + attStatus.total, done: status.done + attStatus.done, oldestCollectedAt: status.oldestCollectedAt }}
+      facets={facets}
       error={failed ? "Não foi possível carregar os resultados. Tente novamente." : undefined}
     />
   );
 }
 
 type Row = Omit<NearbyItem, "typeLabel">;
+type AttractionRow = NearbyItem & { category_id: string; has_wiki: boolean; discovered_at: string };

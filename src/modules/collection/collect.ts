@@ -1,67 +1,99 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { osmAccommodations } from "@/integrations/osm/overpass";
-import type { AccommodationSource } from "@/integrations/types";
+import { osmAttractions } from "@/integrations/osm/attractions";
+import type { BBox } from "@/integrations/types";
 import { ingestAccommodations } from "@/modules/accommodations/ingest";
+import { ingestAttractions } from "@/modules/attractions/ingest";
+import { enrichAttractions } from "@/modules/attractions/enrich";
 import type { LatLng } from "@/modules/geo/coords";
 import { cellBBox, cellsForCircle } from "./cells";
 
-const SOURCES: AccommodationSource[] = [osmAccommodations];
+export type Kind = "accommodation" | "attraction";
 const STALE_AFTER = "30 days";
 
-export type CollectResult = { cell: string; source: string; ok: boolean; records?: number; error?: string };
+type Runner = { id: string; enabled(): boolean; run(db: SupabaseClient, bbox: BBox): Promise<{ records: number } & Record<string, number>> };
 
-// Coleta as células ainda não coletadas (ou vencidas) ao redor do ponto. Uma fonte com erro não interrompe as outras.
-export async function collectAccommodations(center: LatLng, radiusKm: number, maxCells = 4): Promise<CollectResult[]> {
+// Cada fonte é independente: uma falha não interrompe as outras.
+const RUNNERS: Record<Kind, Runner[]> = {
+  accommodation: [
+    { id: osmAccommodations.id, enabled: osmAccommodations.enabled, async run(db, bbox) {
+      const records = await osmAccommodations.fetchAccommodations(bbox);
+      return { records: records.length, ...(await ingestAccommodations(db, records)) };
+    } },
+  ],
+  attraction: [
+    { id: osmAttractions.id, enabled: osmAttractions.enabled, async run(db, bbox) {
+      const records = await osmAttractions.fetchAttractions(bbox);
+      return { records: records.length, ...(await ingestAttractions(db, records)) };
+    } },
+  ],
+};
+
+export type CollectResult = { cell: string; kind: Kind; source: string; ok: boolean; records?: number; error?: string };
+
+async function log<T>(db: SupabaseClient, integrationId: string, area: Record<string, unknown>, fn: () => Promise<T & Record<string, unknown>>) {
+  const { data: entry } = await db.from("collection_logs").insert({ integration_id: integrationId, status: "running", area }).select("id").single();
+  try {
+    const result = await fn();
+    await db.from("collection_logs").update({ status: "ok", records: Number(result.records ?? 0), finished_at: new Date().toISOString(), area: { ...area, ...result } }).eq("id", entry?.id);
+    return result;
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    await db.from("collection_logs").update({ status: "error", error: message, finished_at: new Date().toISOString() }).eq("id", entry?.id);
+    throw e;
+  }
+}
+
+// Coleta as células ainda não coletadas (ou vencidas) ao redor do ponto.
+export async function collectRegion(center: LatLng, radiusKm: number, kind: Kind, maxCells = 4): Promise<CollectResult[]> {
   const db = createAdminClient();
   const { data: enabled } = await db.from("integrations").select("id").eq("enabled", true);
   const enabledIds = new Set((enabled ?? []).map((i) => i.id));
-  const sources = SOURCES.filter((s) => enabledIds.has(s.id) && s.enabled());
-  if (!sources.length) return [];
+  const runners = RUNNERS[kind].filter((r) => enabledIds.has(r.id) && r.enabled());
+  if (!runners.length) return [];
 
   const { data: claimed, error } = await db.rpc("claim_collection_cells", {
-    p_cells: cellsForCircle(center, radiusKm),
-    p_kind: "accommodation",
-    p_stale_after: STALE_AFTER,
-    p_limit: maxCells,
+    p_cells: cellsForCircle(center, radiusKm), p_kind: kind, p_stale_after: STALE_AFTER, p_limit: maxCells,
   });
   if (error) throw error;
 
   const results: CollectResult[] = [];
   for (const cell of (claimed ?? []) as string[]) {
-    let cellOk = true;
-    for (const source of sources) {
-      const { data: log } = await db
-        .from("collection_logs")
-        .insert({ integration_id: source.id, status: "running", area: { cell } })
-        .select("id")
-        .single();
+    let cellError: string | null = null;
+    for (const runner of runners) {
       try {
-        const records = await source.fetchAccommodations(cellBBox(cell));
-        const stats = await ingestAccommodations(db, records);
-        await db.from("collection_logs").update({ status: "ok", records: records.length, finished_at: new Date().toISOString(), area: { cell, ...stats } }).eq("id", log?.id);
-        results.push({ cell, source: source.id, ok: true, records: records.length });
+        const r = await log(db, runner.id, { cell, kind }, () => runner.run(db, cellBBox(cell)));
+        results.push({ cell, kind, source: runner.id, ok: true, records: r.records });
       } catch (e) {
-        cellOk = false;
-        const message = e instanceof Error ? e.message : String(e);
-        await db.from("collection_logs").update({ status: "error", error: message, finished_at: new Date().toISOString() }).eq("id", log?.id);
-        results.push({ cell, source: source.id, ok: false, error: message });
+        cellError = e instanceof Error ? e.message : String(e);
+        results.push({ cell, kind, source: runner.id, ok: false, error: cellError });
       }
     }
     await db
       .from("collection_cells")
-      .update(cellOk ? { status: "ok", collected_at: new Date().toISOString(), last_error: null } : { status: "erro", last_error: results.at(-1)?.error })
+      .update(cellError ? { status: "erro", last_error: cellError } : { status: "ok", collected_at: new Date().toISOString(), last_error: null })
       .eq("cell", cell)
-      .eq("kind", "accommodation");
+      .eq("kind", kind);
+  }
+
+  if (kind === "attraction" && enabledIds.has("wikidata")) {
+    // Lotes de 150 até 600 por execução; o restante fica para a próxima coleta.
+    await log(db, "wikidata", { kind: "enriquecimento" }, async () => {
+      let total = 0;
+      for (let n = 150; n === 150 && total < 600; total += n) n = await enrichAttractions(db, 150);
+      return { records: total };
+    }).catch(() => undefined);
   }
   return results;
 }
 
 // Situação da coleta na área, para avisar o usuário quando os dados ainda estão chegando.
-export async function collectionStatus(center: LatLng, radiusKm: number) {
+export async function collectionStatus(center: LatLng, radiusKm: number, kind: Kind) {
   const cells = cellsForCircle(center, radiusKm);
   const db = createAdminClient();
-  const { data } = await db.from("collection_cells").select("status, collected_at").eq("kind", "accommodation").in("cell", cells);
+  const { data } = await db.from("collection_cells").select("status, collected_at").eq("kind", kind).in("cell", cells);
   const done = (data ?? []).filter((c) => c.status === "ok");
   const oldest = done.map((c) => c.collected_at as string).sort()[0] ?? null;
   return { total: cells.length, done: done.length, oldestCollectedAt: oldest };

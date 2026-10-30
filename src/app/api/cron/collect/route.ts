@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { parseCoordinates } from "@/modules/geo/coords";
-import { collectAccommodations } from "@/modules/collection/collect";
+import { collectRegion, type Kind } from "@/modules/collection/collect";
 
-// Coleta manual/agendada: GET /api/cron/collect?at=lat,lng&r=25&cells=4
+// Coleta manual/agendada: GET /api/cron/collect?at=lat,lng&r=25&cells=4&tipo=hospedagens|atracoes|todos
 // Protegida por CRON_SECRET (cabeçalho Authorization: Bearer <segredo>), como no Vercel Cron.
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -18,5 +18,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "parâmetros: at=lat,lng&r=km&cells=n" }, { status: 400 });
   }
 
-  return NextResponse.json({ results: await collectAccommodations(center, radius, cells) });
+  const tipo = params.get("tipo") ?? "todos";
+  const kinds: Kind[] = tipo === "hospedagens" ? ["accommodation"] : tipo === "atracoes" ? ["attraction"] : ["accommodation", "attraction"];
+  const results = [];
+  for (const kind of kinds) results.push(...(await collectRegion(center, radius, kind, cells)));
+  return NextResponse.json({ results });
 }

@@ -36,3 +36,16 @@ export function sortAccommodations<T extends Sortable>(items: T[], sort: Sort): 
   };
   return [...items].sort((a, b) => key[sort](a) - key[sort](b) || a.distance_m - b.distance_m);
 }
+
+type SortableAttraction = { distance_m: number; rating?: number | null; has_wiki?: boolean; photo_url?: string | null; discovered_at?: string | null };
+
+// Preço e custo-benefício não se aplicam a atrações: caem na distância.
+export function sortAttractions<T extends SortableAttraction>(items: T[], sort: Sort): T[] {
+  const key = (i: T) => {
+    if (sort === "avaliacao") return last(i.rating, -1);
+    if (sort === "relevancia") return -((i.has_wiki ? 2 : 0) + (i.photo_url ? 1 : 0));
+    if (sort === "recentes") return last(i.discovered_at ? Date.parse(i.discovered_at) : null, -1);
+    return i.distance_m;
+  };
+  return [...items].sort((a, b) => key(a) - key(b) || a.distance_m - b.distance_m);
+}

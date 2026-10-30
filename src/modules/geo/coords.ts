@@ -35,3 +35,15 @@ export function circlePolygon({ lat, lng }: LatLng, radiusKm: number, steps = 64
   }
   return ring;
 }
+
+// Distância geodésica (haversine) em metros, para exibir distância de um ponto de referência.
+export function haversineMeters(a: LatLng, b: LatLng) {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const h = Math.sin(toRad(b.lat - a.lat) / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(toRad(b.lng - a.lng) / 2) ** 2;
+  return 2 * 6371_000 * Math.asin(Math.sqrt(h));
+}
+
+const DAYS: Record<string, string> = { Mo: "seg", Tu: "ter", We: "qua", Th: "qui", Fr: "sex", Sa: "sáb", Su: "dom", PH: "feriados", off: "fechado" };
+
+// Tradução simples do formato opening_hours do OSM; o texto original continua disponível.
+export const openingHoursPtBr = (oh: string) => oh.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|off)\b/g, (d) => DAYS[d]).replace(/;\s*/g, "; ");
