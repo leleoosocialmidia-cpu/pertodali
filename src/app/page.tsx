@@ -23,7 +23,8 @@ export default function Home() {
         <p className="mt-3 text-sm text-zinc-500">Versão de testes: a base de hospedagens e atrações ainda está sendo construída.</p>
         <p className="mt-6 text-sm">
           Tem uma pousada, hotel ou casa de temporada?{" "}
-          <Link href="/anunciar" className="text-emerald-700 underline dark:text-emerald-400">Cadastre gratuitamente</Link>.
+          <Link href="/anunciar" className="text-emerald-700 underline dark:text-emerald-400">Cadastre gratuitamente</Link>{" "}
+          ou <Link href="/para-estabelecimentos" className="underline">saiba mais</Link>.
         </p>
       </div>
     </main>

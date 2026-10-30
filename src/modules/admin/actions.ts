@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import type { ActionState } from "@/modules/users/actions";
+import { isHttpsUrl } from "@/modules/monetization/links";
 import { requireAdmin } from "./guard";
 
 const uuid = z.uuid();
@@ -61,9 +62,10 @@ export async function toggleIntegration(_: ActionState, form: FormData): Promise
   const { db } = admin;
   const id = z.string().regex(/^[a-z_]+$/).parse(form.get("id"));
   const enabled = form.get("enabled") === "true";
-  const { data: integration } = await db.from("integrations").select("requires_credentials").eq("id", id).single();
-  // Nenhuma integração com credenciais tem implementação ainda: ligar só mostraria uma fonte que não funciona.
-  if (enabled && integration?.requires_credentials) return { error: "Esta fonte depende de credenciais e de implementação que ainda não existem." };
+  const { data: integration } = await db.from("integrations").select("kind, requires_credentials, link_template").eq("id", id).single();
+  // Afiliado só liga com o modelo de link do programa; outras fontes com credenciais ainda não têm implementação.
+  if (enabled && integration?.kind === "affiliate_link" && !integration.link_template) return { error: "Cadastre antes o modelo de link fornecido pelo programa de afiliados (Monetização)." };
+  if (enabled && integration?.kind !== "affiliate_link" && integration?.requires_credentials) return { error: "Esta fonte depende de credenciais e de implementação que ainda não existem." };
   const { error } = await db.from("integrations").update({ enabled }).eq("id", id);
   if (!error) await audit(admin, enabled ? "fonte_ligar" : "fonte_desligar", id);
   return done(enabled ? "Fonte ligada." : "Fonte desligada: deixa de ser consultada nas próximas coletas.", error);
@@ -101,4 +103,52 @@ export async function setRole(_: ActionState, form: FormData): Promise<ActionSta
   const { error } = await db.from("profiles").update({ role }).eq("id", id);
   if (!error) await audit(admin, "papel", id, { role });
   return done(role === "admin" ? "Agora é administrador." : "Agora é usuário comum.", error);
+}
+
+export async function setLinkTemplate(_: ActionState, form: FormData): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const { db } = admin;
+  const id = z.string().regex(/^[a-z_]+$/).parse(form.get("id"));
+  const raw = String(form.get("template") ?? "").trim();
+  if (raw && (!isHttpsUrl(raw.replace(/\{(busca|nome|cidade)\}/g, "x")) || raw.length > 500)) return { error: "O modelo deve ser um endereço https:// válido." };
+  // Apagar o modelo desliga o afiliado, para não exibir link quebrado.
+  const { error } = await db.from("integrations").update(raw ? { link_template: raw } : { link_template: null, enabled: false })
+    .eq("id", id).eq("kind", "affiliate_link");
+  if (!error) await audit(admin, "afiliado_modelo", id, { template: raw || null });
+  return done(raw ? "Modelo salvo. Ligue a fonte em Fontes e coletas para exibir os links." : "Modelo removido e afiliado desligado.", error);
+}
+
+const sponsorship = z.object({
+  kind: z.enum(["hospedagem", "atracao"]),
+  slug: z.string().trim().min(1, "Informe o endereço (slug) do lugar.").max(200),
+  days: z.coerce.number().int().min(1).max(365),
+  amount: z.preprocess((v) => (v === "" ? 0 : v), z.coerce.number().min(0).max(1_000_000)),
+  notes: z.string().trim().max(500).optional(),
+});
+
+export async function createSponsorship(_: ActionState, form: FormData): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const { db, adminId } = admin;
+  const parsed = sponsorship.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Dados inválidos." };
+  const d = parsed.data;
+  const slug = d.slug.replace(/^.*\/(hospedagem|atracao)\//, "");
+  const table = d.kind === "hospedagem" ? "accommodations" : "attractions";
+  const { data: place } = await db.from(table).select("id, name").eq("slug", slug).is("merged_into", null).maybeSingle();
+  if (!place) return { error: "Lugar não encontrado. Cole o endereço da página dele." };
+  const ends = new Date(Date.now() + d.days * 86_400_000).toISOString();
+  const { data, error } = await db.from("sponsorships").insert({
+    [d.kind === "hospedagem" ? "accommodation_id" : "attraction_id"]: place.id, ends_at: ends, amount: d.amount, notes: d.notes || null, created_by: adminId,
+  }).select("id").single();
+  if (!error) await audit(admin, "patrocinio_criar", data.id, { place: place.name, days: d.days, amount: d.amount });
+  return done(`Destaque criado para “${place.name}” por ${d.days} dia(s).`, error);
+}
+
+export async function endSponsorship(_: ActionState, form: FormData): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const { db } = admin;
+  const id = uuid.parse(form.get("id"));
+  const { error } = await db.from("sponsorships").update({ active: false }).eq("id", id);
+  if (!error) await audit(admin, "patrocinio_encerrar", id);
+  return done("Destaque encerrado.", error);
 }

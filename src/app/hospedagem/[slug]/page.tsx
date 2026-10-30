@@ -31,10 +31,12 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
     .maybeSingle();
   if (!a) notFound();
 
-  const [{ data: amenities }, { data: sources }, { data: offers }] = await Promise.all([
+  const [{ data: amenities }, { data: sources }, { data: offers }, { data: partners }] = await Promise.all([
     supabase.from("accommodation_amenities").select("verification_status, amenities(label)").eq("accommodation_id", a.id),
     supabase.from("source_records").select("id, source_url, verification_status, discovered_at, last_checked_at, integrations(name)").eq("accommodation_id", a.id),
     supabase.from("accommodation_offers").select("id, url, price, currency, price_basis, check_in, check_out, guests, taxes_included, fees, conditions, verification_status, last_checked_at, integrations(name)").eq("accommodation_id", a.id).order("price", { nullsFirst: false }),
+    // Afiliados só ficam ligados com modelo de link cadastrado (regra do painel admin).
+    supabase.from("integrations").select("id, name").eq("kind", "affiliate_link").eq("enabled", true),
   ]);
 
   const point = { lat: a.lat, lng: a.lng };
@@ -118,7 +120,7 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
                     <td className="py-2 pr-4">{(o.integrations as unknown as { name: string }).name}</td>
                     <td className="pr-4">
                       {o.price != null ? <><strong>{formatBRL(Number(o.price))}</strong> {BASIS[o.price_basis ?? ""]}</> : "—"}
-                      {o.url && <> · <a href={o.url} rel="noopener nofollow sponsored" target="_blank" className="underline">{o.price != null ? "ver" : "ver preço no site"}</a></>}
+                      {o.url && <> · <a href={`/ir?t=oferta&id=${o.id}`} rel="noopener nofollow" target="_blank" className="underline">{o.price != null ? "ver" : "ver preço no site"}</a></>}
                     </td>
                     <td className="pr-4">
                       {[o.check_in && o.check_out && `${o.check_in} a ${o.check_out}`, o.guests && `${o.guests} hóspede(s)`,
@@ -134,6 +136,15 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
           </div>
         ) : (
           <p className="text-sm text-zinc-500">Nenhuma fonte autorizada informou preços ainda.</p>
+        )}
+        {a.moderation === "publicado" && !a.merged_into && !!partners?.length && (
+          <p className="mt-3 text-sm">
+            Consultar em parceiros:{" "}
+            {partners.map((pt, i) => (
+              <span key={pt.id}>{i > 0 && " · "}<a href={`/ir?t=afiliado&id=${a.id}&f=${pt.id}`} rel="noopener nofollow sponsored" target="_blank" className="underline">{pt.name}</a></span>
+            ))}
+            <span className="text-zinc-500"> (links de parceiro: o PertoDali pode receber comissão, sem custo extra para você; preço não consultado por nós)</span>
+          </p>
         )}
         <p className="mt-3 text-sm">
           Procurar em outros sites:{" "}

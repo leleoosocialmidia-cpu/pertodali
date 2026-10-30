@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_RADIUS_KM, MAX_RADIUS_KM } from "@/modules/geo/coords";
 import { collectRegion, collectionStatus } from "@/modules/collection/collect";
 import { sortAccommodations, sortAttractions, SORTS, VIEWS } from "@/modules/accommodations/sort";
+import { Sponsored } from "@/components/Sponsored";
 import { Explorer, type NearbyItem } from "./Explorer";
 
 export const metadata = { title: "Explorar" };
@@ -112,6 +113,8 @@ async function Results({ searchParams }: Pick<PageProps<"/explorar">, "searchPar
   );
 
   return (
+    <>
+    <Suspense fallback={null}><Sponsored lat={p.lat} lng={p.lng} radiusKm={p.r} /></Suspense>
     <Explorer
       params={p}
       options={options}
@@ -122,6 +125,7 @@ async function Results({ searchParams }: Pick<PageProps<"/explorar">, "searchPar
       facets={facets}
       error={failed ? "Não foi possível carregar os resultados. Tente novamente." : undefined}
     />
+    </>
   );
 }
 

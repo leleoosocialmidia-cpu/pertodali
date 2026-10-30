@@ -5,6 +5,7 @@ const LINKS = [
   ["/admin/catalogo", "Catálogo e cadastros"],
   ["/admin/duplicidades", "Duplicidades"],
   ["/admin/fontes", "Fontes e coletas"],
+  ["/admin/monetizacao", "Monetização"],
   ["/admin/avaliacoes", "Avaliações"],
   ["/admin/pesquisas", "Pesquisas"],
   ["/admin/usuarios", "Usuários"],
