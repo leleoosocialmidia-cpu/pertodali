@@ -6,7 +6,7 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@teste.local'),
   ('00000000-0000-0000-0000-00000000000b', 'b@teste.local');
 
-select is((select count(*)::int from public.profiles), 2, 'trigger cria perfil para cada usuário');
+select is((select count(*)::int from public.profiles where id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b')), 2, 'trigger cria perfil para cada usuário');
 
 insert into public.accommodations (id, slug, name, location)
 values ('00000000-0000-0000-0000-0000000000c1', 'pousada-teste', 'Pousada Teste',
@@ -19,7 +19,7 @@ select is((select count(*)::int from public.price_history), 2, 'mudança de pre�
 
 -- Visitante anônimo
 set local role anon;
-select is((select count(*)::int from public.accommodations), 1, 'anônimo lê hospedagens');
+select is((select count(*)::int from public.accommodations where slug = 'pousada-teste'), 1, 'anônimo lê hospedagens');
 select throws_ok($$ insert into public.accommodations (slug, name, location)
   values ('x', 'x', extensions.st_point(0, 0)::extensions.geography) $$, '42501', null,
   'anônimo não grava catálogo');

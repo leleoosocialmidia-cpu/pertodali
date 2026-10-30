@@ -100,7 +100,7 @@ A busca chama os adaptadores com `Promise.allSettled` e timeout por fonte: uma f
 | UI | **Tailwind + Radix/shadcn** | MUI | Componentes acessíveis, sem custo de bundle |
 | Banco | **Supabase Postgres + PostGIS + pg_trgm** | Neon (sem Auth embutido) | Geo + Auth + RLS + Storage num lugar só |
 | Auth | **Supabase Auth** | Auth.js | Já integrado ao RLS |
-| Mapa | **Leaflet + react-leaflet**, tiles OSM-compatíveis | MapLibre | Simples; o servidor de tiles será escolhido na fase 3 (a política de tiles do OSM proíbe uso pesado) |
+| Mapa | **MapLibre GL + OpenFreeMap** *(revisto na fase 3)* | Leaflet + tiles OSM | OpenFreeMap: sem chave, sem limite de requisições, uso comercial permitido; os tiles do OSM proíbem uso intenso |
 | Geocodificação | **Nominatim** com cache + **Geoapify** de reserva | Google Geocoding | Gratuitos; resultados OSM podem ser guardados |
 | Rotas | **OpenRouteService** (chave gratuita) | Demo OSRM (proíbe uso comercial/excessivo) | Cota diária razoável |
 | Dados de POIs | **Overpass (OSM) + Wikidata** | Google Places, Foursquare | Gratuitos e armazenáveis |

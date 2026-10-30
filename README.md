@@ -16,6 +16,8 @@ npm run dev                  # http://localhost:3000
 
 E-mails locais (confirmação, recuperação de senha) aparecem no Mailpit: http://127.0.0.1:55424.
 As portas locais do Supabase são 554xx para não colidir com outros projetos.
+`npx supabase db reset` recria o banco e aplica `supabase/seed.sql` (dados de **demonstração**, marcados como tal; só locais).
+O `postinstall` copia o worker do MapLibre para `public/vendor/` (o bundler não o emite).
 
 ## Comandos
 
@@ -41,7 +43,7 @@ supabase/tests      testes pgTAP
 docs/               planejamento e relatórios de fase
 ```
 
-Módulos de domínio (`src/modules/*`) e adaptadores de fontes (`src/integrations/*`) entram a partir da fase 3.
+`src/modules/geo/` concentra geocodificação, distâncias e utilitários de coordenadas. Adaptadores de fontes (`src/integrations/*`) entram na fase 4.
 
 ## Segurança
 

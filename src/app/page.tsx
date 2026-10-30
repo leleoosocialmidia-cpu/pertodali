@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-10 px-4 py-16">
@@ -11,12 +13,12 @@ export default function Home() {
         </p>
       </section>
 
-      <section aria-labelledby="em-breve" className="rounded-lg border border-dashed border-zinc-300 p-6 dark:border-zinc-700">
-        <h2 id="em-breve" className="font-semibold">Em construção</h2>
-        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-          A busca por cidade, endereço ou ponto no mapa chega na próxima etapa. Por enquanto você já pode criar sua conta.
-        </p>
-      </section>
+      <div>
+        <Link href="/explorar" className="inline-block rounded-md bg-emerald-700 px-5 py-3 font-medium text-white hover:bg-emerald-800">
+          Explorar uma região
+        </Link>
+        <p className="mt-3 text-sm text-zinc-500">Versão de testes: a base de hospedagens e atrações ainda está sendo construída.</p>
+      </div>
     </main>
   );
 }

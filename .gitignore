@@ -45,3 +45,6 @@ next-env.d.ts
 # supabase cli
 supabase/.branches
 supabase/.temp
+
+# copiado de node_modules no postinstall
+/public/vendor
