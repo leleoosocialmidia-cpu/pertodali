@@ -13,6 +13,9 @@ export function Header() {
           <Link href="/explorar" className="rounded-md px-3 py-2 text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800">
             Explorar
           </Link>
+          <Link href="/assistente" className="rounded-md px-3 py-2 text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800">
+            Assistente
+          </Link>
           <Suspense fallback={<span className="h-9 w-16" />}>
             <UserMenu />
           </Suspense>

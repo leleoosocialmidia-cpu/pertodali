@@ -11,7 +11,7 @@ export default function Page() {
       <h2>Finalidade</h2>
       <p>Permitir login e personalizar a plataforma. Não vendemos dados pessoais.</p>
       <h2>Inteligência artificial</h2>
-      <p>Pedidos ao assistente são enviados a um provedor de IA sem dados pessoais identificáveis.</p>
+      <p>O texto dos pedidos ao assistente é enviado ao Google Gemini para ser interpretado. Antes do envio removemos automaticamente e-mails, telefones e CPFs; pedimos que você não inclua outros dados pessoais. No plano gratuito do Gemini, o Google pode usar esse texto para melhorar seus modelos.</p>
       <h2>Seus direitos (LGPD)</h2>
       <p>Você pode solicitar acesso, correção ou exclusão dos seus dados a qualquer momento.</p>
     </main>

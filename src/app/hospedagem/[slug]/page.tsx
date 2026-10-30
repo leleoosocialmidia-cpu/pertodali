@@ -95,6 +95,9 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
           <Link href={`/explorar?lat=${point.lat.toFixed(5)}&lng=${point.lng.toFixed(5)}&r=10&label=${encodeURIComponent(a.name)}`} className="text-sm text-emerald-700 underline dark:text-emerald-400">
             Explorar arredores desta hospedagem
           </Link>
+          <Link href={`/roteiro?lat=${point.lat.toFixed(5)}&lng=${point.lng.toFixed(5)}&dias=2&label=${encodeURIComponent(a.name)}`} className="text-sm text-emerald-700 underline dark:text-emerald-400">
+            Montar roteiro a partir daqui
+          </Link>
         </div>
       </div>
 

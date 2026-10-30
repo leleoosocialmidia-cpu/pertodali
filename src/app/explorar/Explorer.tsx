@@ -310,7 +310,7 @@ function ResultItem({ item, center, card, href }: { item: NearbyItem; center: La
         {item.moderation === "pendente" && <span className="ml-2 rounded bg-amber-100 px-1.5 text-xs text-amber-900">Em análise</span>}
       </span>
       {item.min_price != null && <span className="text-sm">a partir de <strong>{formatBRL(item.min_price)}</strong> por diária</span>}
-      {item.fee && <span className="text-sm">Entrada {item.fee} <span className="text-zinc-500">(não verificado)</span></span>}
+      {item.fee && <span className="text-sm">Entrada {item.fee === "gratuito" ? "gratuita" : "paga"} <span className="text-zinc-500">(não verificado)</span></span>}
       {road ? (
         <span className="text-sm">{road}</span>
       ) : (

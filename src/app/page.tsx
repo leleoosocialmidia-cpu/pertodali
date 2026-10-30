@@ -16,6 +16,9 @@ export default function Home() {
       <div>
         <Link href="/explorar" className="inline-block rounded-md bg-emerald-700 px-5 py-3 font-medium text-white hover:bg-emerald-800">
           Explorar uma região
+        </Link>{" "}
+        <Link href="/assistente" className="ml-2 inline-block rounded-md border border-zinc-300 px-5 py-3 font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">
+          Pedir ao assistente
         </Link>
         <p className="mt-3 text-sm text-zinc-500">Versão de testes: a base de hospedagens e atrações ainda está sendo construída.</p>
         <p className="mt-6 text-sm">
