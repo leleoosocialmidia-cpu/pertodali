@@ -14,8 +14,8 @@ values ('00000000-0000-0000-0000-0000000000c1', 'pousada-teste', 'Pousada Teste'
 
 insert into public.accommodation_offers (accommodation_id, integration_id, price, price_basis)
 values ('00000000-0000-0000-0000-0000000000c1', 'owner', 300, 'diaria');
-update public.accommodation_offers set price = 280;
-select is((select count(*)::int from public.price_history), 2, 'mudança de preço gera histórico');
+update public.accommodation_offers set price = 280 where accommodation_id = '00000000-0000-0000-0000-0000000000c1';
+select is((select count(*)::int from public.price_history h join public.accommodation_offers o on o.id = h.offer_id where o.accommodation_id = '00000000-0000-0000-0000-0000000000c1'), 2, 'mudança de preço gera histórico');
 
 -- Visitante anônimo
 set local role anon;

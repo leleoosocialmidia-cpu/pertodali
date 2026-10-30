@@ -29,6 +29,7 @@ O `postinstall` copia o worker do MapLibre para `public/vendor/` (o bundler não
 | `npm test` | testes unitários (Vitest) |
 | `npm run test:db` | testes de segurança do banco (pgTAP / RLS) |
 | `npx supabase db reset` | recria o banco local aplicando todas as migrations |
+| `curl -H "Authorization: Bearer $CRON_SECRET" "localhost:3000/api/cron/collect?at=-22.74,-45.59&r=10"` | coleta manual de uma região |
 
 ## Estrutura
 
@@ -43,7 +44,7 @@ supabase/tests      testes pgTAP
 docs/               planejamento e relatórios de fase
 ```
 
-`src/modules/geo/` concentra geocodificação, distâncias e utilitários de coordenadas. Adaptadores de fontes (`src/integrations/*`) entram na fase 4.
+`src/modules/geo/` (geocodificação, distâncias), `src/modules/accommodations/` (deduplicação, ingestão, ordenação, cadastro do dono), `src/modules/collection/` (fila de coleta por células). Cada fonte externa fica isolada em `src/integrations/<fonte>/`.
 
 ## Segurança
 

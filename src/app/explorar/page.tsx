@@ -1,17 +1,32 @@
 import { Suspense } from "react";
+import { after } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_RADIUS_KM, MAX_RADIUS_KM } from "@/modules/geo/coords";
+import { collectAccommodations, collectionStatus } from "@/modules/collection/collect";
+import { sortAccommodations, SORTS, VIEWS } from "@/modules/accommodations/sort";
 import { Explorer, type NearbyItem } from "./Explorer";
 
 export const metadata = { title: "Explorar" };
+
+const list = z.preprocess((v) => (v === undefined ? undefined : [v].flat()), z.array(z.string().regex(/^[a-z_]{1,40}$/)).max(20).optional());
+const optNumber = z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().nonnegative().max(1_000_000).optional());
 
 const paramsSchema = z.object({
   lat: z.coerce.number().min(-90).max(90).optional(),
   lng: z.coerce.number().min(-180).max(180).optional(),
   r: z.coerce.number().positive().max(MAX_RADIUS_KM).catch(DEFAULT_RADIUS_KM).default(DEFAULT_RADIUS_KM),
   label: z.string().max(300).catch("Ponto selecionado").default("Ponto selecionado"),
+  tipo: list,
+  comod: list,
+  nota: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().min(0).max(5).optional()),
+  pmin: optNumber,
+  pmax: optNumber,
+  ordem: z.enum(SORTS).catch("distancia").default("distancia"),
+  vista: z.enum(VIEWS).catch("lista").default("lista"),
 });
+
+export type ExploreParams = z.infer<typeof paramsSchema>;
 
 export default function Page({ searchParams }: PageProps<"/explorar">) {
   return (
@@ -25,36 +40,56 @@ export default function Page({ searchParams }: PageProps<"/explorar">) {
 }
 
 async function Results({ searchParams }: Pick<PageProps<"/explorar">, "searchParams">) {
-  const raw = await searchParams;
-  const parsed = paramsSchema.safeParse(Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v])));
-  const p = parsed.success ? parsed.data : { r: DEFAULT_RADIUS_KM, label: "", lat: undefined, lng: undefined };
-
-  if (p.lat === undefined || p.lng === undefined) {
-    return <Explorer center={null} radiusKm={p.r} accommodations={[]} attractions={[]} error={parsed.success ? undefined : "Endereço da busca inválido."} />;
-  }
+  const parsed = paramsSchema.safeParse(await searchParams);
+  const p = parsed.success ? parsed.data : paramsSchema.parse({});
 
   const supabase = await createClient();
-  const args = { p_lat: p.lat, p_lng: p.lng, p_radius_km: p.r };
-  const [acc, att, types, cats] = await Promise.all([
-    supabase.rpc("accommodations_nearby", args),
-    supabase.rpc("attractions_nearby", args),
-    supabase.from("accommodation_types").select("id, label"),
+  const [types, cats, amenities] = await Promise.all([
+    supabase.from("accommodation_types").select("id, label").order("label"),
     supabase.from("attraction_categories").select("id, label"),
+    supabase.from("amenities").select("id, label").order("label"),
   ]);
-  const typeLabel = new Map((types.data ?? []).map((t) => [t.id, t.label]));
+  const options = { types: types.data ?? [], amenities: amenities.data ?? [] };
+
+  if (p.lat === undefined || p.lng === undefined) {
+    return <Explorer params={p} options={options} center={null} accommodations={[]} attractions={[]} error={parsed.success ? undefined : "Endereço da busca inválido."} />;
+  }
+
+  const center = { lat: p.lat, lng: p.lng };
+  const [acc, att, status] = await Promise.all([
+    supabase.rpc("accommodations_nearby", {
+      p_lat: p.lat, p_lng: p.lng, p_radius_km: p.r,
+      p_types: p.tipo ?? null, p_amenities: p.comod ?? null, p_min_rating: p.nota ?? null,
+      p_min_price: p.pmin ?? null, p_max_price: p.pmax ?? null,
+    }),
+    supabase.rpc("attractions_nearby", { p_lat: p.lat, p_lng: p.lng, p_radius_km: p.r }),
+    collectionStatus(center, p.r),
+  ]);
+
+  // Coleta a região depois de responder: a próxima visita já mostra os dados novos.
+  if (status.done < status.total) {
+    after(() => collectAccommodations(center, p.r).catch((e) => console.error("coleta falhou", e)));
+  }
+
+  const typeLabel = new Map(options.types.map((t) => [t.id, t.label]));
   const catLabel = new Map((cats.data ?? []).map((c) => [c.id, c.label]));
   const failed = acc.error || att.error;
   if (failed) console.error("busca por raio falhou", failed);
 
-  const accommodations: NearbyItem[] = (acc.data ?? []).map((a: Row & { type_id: string }) => ({ ...a, typeLabel: typeLabel.get(a.type_id) ?? "" }));
+  const accommodations: NearbyItem[] = sortAccommodations(
+    (acc.data ?? []).map((a: Row & { type_id: string }) => ({ ...a, typeLabel: typeLabel.get(a.type_id) ?? "" })),
+    p.ordem,
+  );
   const attractions: NearbyItem[] = (att.data ?? []).map((a: Row & { category_id: string }) => ({ ...a, typeLabel: catLabel.get(a.category_id) ?? "" }));
 
   return (
     <Explorer
-      center={{ lat: p.lat, lng: p.lng, label: p.label }}
-      radiusKm={p.r}
+      params={p}
+      options={options}
+      center={{ ...center, label: p.label }}
       accommodations={accommodations}
       attractions={attractions}
+      collection={status}
       error={failed ? "Não foi possível carregar os resultados. Tente novamente." : undefined}
     />
   );
