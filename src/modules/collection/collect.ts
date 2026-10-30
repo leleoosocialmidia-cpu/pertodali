@@ -47,7 +47,18 @@ async function log<T>(db: SupabaseClient, integrationId: string, area: Record<st
 }
 
 // Coleta as células ainda não coletadas (ou vencidas) ao redor do ponto.
-export async function collectRegion(center: LatLng, radiusKm: number, kind: Kind, maxCells = 4): Promise<CollectResult[]> {
+export function collectRegion(center: LatLng, radiusKm: number, kind: Kind, maxCells = 4): Promise<CollectResult[]> {
+  return collectCells(cellsForCircle(center, radiusKm), kind, maxCells);
+}
+
+// Atualização diária: recoleta as áreas coletadas há mais tempo.
+export async function collectStale(kind: Kind, maxCells: number): Promise<CollectResult[]> {
+  const { data, error } = await createAdminClient().rpc("stale_collection_cells", { p_kind: kind, p_stale_after: STALE_AFTER, p_limit: maxCells });
+  if (error) throw error;
+  return data?.length ? collectCells(data as string[], kind, maxCells) : [];
+}
+
+async function collectCells(cells: string[], kind: Kind, maxCells: number): Promise<CollectResult[]> {
   const db = createAdminClient();
   const { data: enabled } = await db.from("integrations").select("id").eq("enabled", true);
   const enabledIds = new Set((enabled ?? []).map((i) => i.id));
@@ -55,7 +66,7 @@ export async function collectRegion(center: LatLng, radiusKm: number, kind: Kind
   if (!runners.length) return [];
 
   const { data: claimed, error } = await db.rpc("claim_collection_cells", {
-    p_cells: cellsForCircle(center, radiusKm), p_kind: kind, p_stale_after: STALE_AFTER, p_limit: maxCells,
+    p_cells: cells, p_kind: kind, p_stale_after: STALE_AFTER, p_limit: maxCells,
   });
   if (error) throw error;
 

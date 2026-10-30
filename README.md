@@ -2,6 +2,7 @@
 
 Busca de hospedagens e atrações turísticas no Brasil, com a fonte de cada informação.
 Planejamento e decisões: [docs/fase-1-planejamento.md](docs/fase-1-planejamento.md).
+Publicação: [docs/publicacao.md](docs/publicacao.md) · Manutenção: [docs/manutencao.md](docs/manutencao.md) · Relatórios: `docs/fase-*-relatorio.md`.
 
 ## Rodar localmente
 

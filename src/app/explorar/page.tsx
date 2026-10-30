@@ -9,6 +9,8 @@ import { Sponsored } from "@/components/Sponsored";
 import { Explorer, type NearbyItem } from "./Explorer";
 
 export const metadata = { title: "Explorar" };
+// A coleta da região roda em after() depois da resposta e pode levar minutos.
+export const maxDuration = 300;
 
 const list = z.preprocess((v) => (v === undefined ? undefined : [v].flat()), z.array(z.string().regex(/^[a-z_]{1,40}$/)).max(20).optional());
 const optNumber = z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().nonnegative().max(1_000_000).optional());

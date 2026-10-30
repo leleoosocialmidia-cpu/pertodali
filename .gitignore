@@ -48,3 +48,4 @@ supabase/.temp
 
 # copiado de node_modules no postinstall
 /public/vendor
+/backups
