@@ -27,7 +27,7 @@ Você faz os passos que envolvem criar contas e fazer login. Os comandos podem s
    O `db push` envia **só as migrations**. Os dados de demonstração de `seed.sql` **não** vão para a nuvem.
 5. Configure o login em **Authentication**:
    - **URL Configuration:** `Site URL` = `https://<seu-projeto>.vercel.app` e `Redirect URLs` = `https://<seu-projeto>.vercel.app/**`.
-   - **Sign In / Providers → Email:** decida a confirmação de e-mail (veja a seção 4).
+   - **Sign In / Providers → Email:** **desligue "Confirm email"** (opção A, decidida em 30/10/2026; veja a seção 4).
 
 ## 2. Vercel (site)
 
@@ -40,6 +40,7 @@ Você faz os passos que envolvem criar contas e fazer login. Os comandos podem s
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | chave publicável |
 | `SUPABASE_SECRET_KEY` | chave secreta |
 | `NEXT_PUBLIC_SITE_URL` | `https://<seu-projeto>.vercel.app` |
+| `NEXT_PUBLIC_EMAIL_ENABLED` | `false` (sem domínio, não há envio de e-mail; a página de recuperação de senha avisa) |
 | `CRON_SECRET` | um valor aleatório longo, gerado com `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
 | `GEOCODER_USER_AGENT` | `PertoDali/0.1 (seu-email)`, exigido pela política do Nominatim |
 | `GEMINI_API_KEY` | **uma chave nova**, já que a de teste deve ser revogada |
@@ -64,10 +65,10 @@ Sem SMTP próprio, o Supabase **só entrega e-mails para os membros da equipe do
 
 | Opção | Efeito |
 |---|---|
-| **A. Desligar "Confirm email"** (recomendado para os testes) | Qualquer pessoa cria conta e entra na hora. O e-mail não é verificado, a recuperação de senha não chega para o público e os alertas de preço aparecem só no site (como já acontece hoje). |
+| **A. Desligar "Confirm email"** ✅ **escolhida em 30/10/2026** | Qualquer pessoa cria conta e entra na hora. O e-mail não é verificado, a recuperação de senha não chega para o público e os alertas de preço aparecem só no site (como já acontece hoje). |
 | B. Manter a confirmação | Só quem for da equipe do projeto no Supabase consegue confirmar o cadastro. Não serve para testadores externos. |
 
-Depois da fase de testes: registre o domínio (cerca de R$ 40/ano no Registro.br), crie a conta no Resend, verifique o domínio, configure **Authentication → SMTP Settings** e volte a ligar a confirmação.
+Depois da fase de testes: mude `NEXT_PUBLIC_EMAIL_ENABLED` para `true`, registre o domínio (cerca de R$ 40/ano no Registro.br), crie a conta no Resend, verifique o domínio, configure **Authentication → SMTP Settings** e volte a ligar a confirmação.
 
 ## 5. Conferência depois do deploy
 

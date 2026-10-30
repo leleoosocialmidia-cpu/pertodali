@@ -53,6 +53,7 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
 }
 
 export async function requestPasswordReset(_: FormState, form: FormData): Promise<FormState> {
+  if (!env.NEXT_PUBLIC_EMAIL_ENABLED) return { error: "Recuperação de senha indisponível durante a fase de testes." };
   const parsed = email.safeParse(form.get("email"));
   if (!parsed.success) return { error: firstError(parsed.error) };
 
