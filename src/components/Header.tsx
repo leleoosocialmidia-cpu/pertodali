@@ -28,9 +28,14 @@ export function Header() {
 async function UserMenu() {
   const user = await getCurrentUser();
   return user ? (
+    <>
+    {user.role === "admin" && (
+      <Link href="/admin" className="rounded-md px-3 py-2 text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800">Admin</Link>
+    )}
     <Link href="/conta" className="rounded-md px-3 py-2 text-sm font-medium hover:bg-zinc-100 dark:hover:bg-zinc-800">
       {user.displayName ?? "Minha conta"}
     </Link>
+    </>
   ) : (
     <Link href="/entrar" className="rounded-md bg-emerald-700 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-800">
       Entrar
