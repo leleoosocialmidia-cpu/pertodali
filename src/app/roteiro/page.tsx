@@ -1,24 +1,12 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
 import { formatDistance, openingHoursPtBr } from "@/modules/geo/coords";
-import { dedupeByName, planItinerary, type PlaceInput } from "@/modules/itinerary/plan";
+import { buildItinerary, itineraryParams } from "@/modules/itinerary/build";
+import { SaveItinerary } from "./SaveItinerary";
 import { RouteMap } from "./RouteMap";
 import { ShareButton } from "./ShareButton";
 
 export const metadata = { title: "Roteiro" };
-
-const list = z.preprocess((v) => (v === undefined ? [] : [v].flat()), z.array(z.string().regex(/^[\w-]{1,120}$/)).max(50));
-const schema = z.object({
-  lat: z.coerce.number().min(-90).max(90),
-  lng: z.coerce.number().min(-180).max(180),
-  label: z.string().max(200).catch("Ponto de partida"),
-  dias: z.coerce.number().int().min(1).max(7).catch(2),
-  r: z.coerce.number().min(1).max(100).catch(30),
-  cat: list.catch([]),
-  sem: list.catch([]),
-});
 
 export default function Page({ searchParams }: PageProps<"/roteiro">) {
   return (
@@ -30,36 +18,14 @@ export default function Page({ searchParams }: PageProps<"/roteiro">) {
   );
 }
 
-type Row = PlaceInput & { slug: string; category_id: string; has_wiki: boolean; photo_url: string | null; fee: string | null };
-
 async function Itinerary({ searchParams }: Pick<PageProps<"/roteiro">, "searchParams">) {
   const raw = await searchParams;
-  const parsed = schema.safeParse(raw);
+  const parsed = itineraryParams.safeParse(raw);
   if (!parsed.success) {
     return <p>Informe o ponto de partida. <Link href="/assistente" className="underline">Use o assistente</Link> ou <Link href="/explorar" className="underline">explore uma região</Link>.</p>;
   }
   const p = parsed.data;
-
-  const supabase = await createClient();
-  const [{ data }, { data: cats }] = await Promise.all([
-    supabase.rpc("attractions_nearby", { p_lat: p.lat, p_lng: p.lng, p_radius_km: p.r }),
-    supabase.from("attraction_categories").select("id, label"),
-  ]);
-  const label = new Map((cats ?? []).map((c) => [c.id, c.label]));
-  // Sem restaurantes/bares no roteiro: são pausas, não destinos (e a cobertura é parcial).
-  const places: Row[] = dedupeByName(((data ?? []) as (Omit<Row, "category">)[])
-    .filter((a) => !["restaurante", "bar_cafe"].includes(a.category_id))
-    .filter((a) => !p.cat.length || p.cat.includes(a.category_id))
-    .filter((a) => !p.sem.includes(a.slug))
-    .map((a) => ({ ...a, category: a.category_id, priority: Number(a.has_wiki) * 2 + Number(!!a.photo_url) }))
-    // Mais conhecidos primeiro (com Wikipédia/foto), limitados para o roteiro caber nos dias.
-    .sort((a, b) => b.priority - a.priority))
-    .slice(0, p.dias * 6);
-
-  const details = new Map(
-    ((await supabase.from("attractions").select("id, opening_hours").in("id", places.map((x) => x.id))).data ?? []).map((d) => [d.id, d.opening_hours as string | null]),
-  );
-  const plan = planItinerary({ lat: p.lat, lng: p.lng }, places, p.dias);
+  const { plan, places, labels: label, hours: details } = await buildItinerary(p);
   const query = new URLSearchParams(Object.entries(raw).flatMap(([k, v]) => [v].flat().filter((x): x is string => typeof x === "string").map((x) => [k, x])));
   const without = (slug: string) => { const q = new URLSearchParams(query); q.append("sem", slug); return `/roteiro?${q}`; };
 
@@ -72,7 +38,8 @@ async function Itinerary({ searchParams }: Pick<PageProps<"/roteiro">, "searchPa
             Saída e volta ao ponto de partida, das 09:00 às 18:00. Deslocamentos estimados pela distância (fator de estrada 1,4 a 35 km/h) e permanência média por tipo de atração.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <SaveItinerary query={query.toString()} defaultName={`${p.dias} dia(s) em ${p.label}`} />
           <ShareButton />
           <form action="/roteiro" className="flex items-center gap-1 text-sm">
             {[...query].filter(([k]) => k !== "dias").map(([k, v], i) => <input key={i} type="hidden" name={k} value={v} />)}
@@ -124,7 +91,6 @@ async function Itinerary({ searchParams }: Pick<PageProps<"/roteiro">, "searchPa
       {plan.leftover.length > 0 && (
         <p className="text-sm text-zinc-500">Ficaram de fora por falta de tempo: {plan.leftover.slice(0, 8).map((l) => l.name).join(", ")}{plan.leftover.length > 8 && "…"}.</p>
       )}
-      <p className="text-xs text-zinc-500">Salvar roteiros na sua conta chega na próxima fase; por enquanto, use o link para compartilhar.</p>
     </article>
   );
 }

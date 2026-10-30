@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { formatBRL, formatDateTime } from "@/lib/format";
 import { confidenceLabel, VERIFICATION_LABELS } from "@/lib/verification";
 import { PlaceMap } from "@/components/PlaceMap";
+import { PlaceTools } from "@/components/user/PlaceTools";
+import { Reviews } from "@/components/user/Reviews";
 
 const BASIS: Record<string, string> = { diaria: "por diária", total: "total", pessoa: "por pessoa", mensal: "por mês", temporada: "por temporada" };
 
@@ -53,6 +55,7 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
         <h1 className="text-3xl font-bold tracking-tight">{a.name}</h1>
         <p className="text-zinc-600 dark:text-zinc-400">{[a.address, a.city, a.state].filter(Boolean).join(" · ") || "Endereço não informado pela fonte"}</p>
         <p className="text-sm">
+          {a.rating != null && <>Nota dos usuários: <strong>{Number(a.rating).toLocaleString("pt-BR")}</strong> ({a.rating_count}) · </>}
           Confiabilidade dos dados: <strong>{confidenceLabel(Number(a.confidence))}</strong> · {VERIFICATION_LABELS[a.verification_status]} · última consulta {formatDateTime(a.last_checked_at)}
         </p>
       </header>
@@ -139,6 +142,15 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
           <span className="text-zinc-500"> (links de busca comuns, sem preço consultado por nós)</span>
         </p>
       </section>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <Suspense fallback={null}>
+          <PlaceTools kind="accommodation" id={a.id} back={`/hospedagem/${slug}`} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <Reviews kind="accommodation" id={a.id} />
+        </Suspense>
+      </div>
 
       <section>
         <h2 className="mb-2 text-lg font-semibold">Fontes</h2>

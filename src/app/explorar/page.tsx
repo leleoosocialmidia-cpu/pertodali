@@ -42,10 +42,19 @@ export default function Page({ searchParams }: PageProps<"/explorar">) {
 }
 
 async function Results({ searchParams }: Pick<PageProps<"/explorar">, "searchParams">) {
-  const parsed = paramsSchema.safeParse(await searchParams);
+  const raw = await searchParams;
+  const parsed = paramsSchema.safeParse(raw);
   const p = parsed.success ? parsed.data : paramsSchema.parse({});
 
   const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  const userId = auth?.claims?.sub;
+  if (userId && raw.r === undefined) {
+    // Raio padrão das preferências do usuário, quando a busca não define um.
+    const { data: profile } = await supabase.from("profiles").select("preferences").eq("id", userId).single();
+    const raio = Number((profile?.preferences as { raio?: number } | null)?.raio);
+    if (raio > 0 && raio <= MAX_RADIUS_KM) p.r = raio;
+  }
   const [types, cats, amenities] = await Promise.all([
     supabase.from("accommodation_types").select("id, label").order("label"),
     supabase.from("attraction_categories").select("id, label"),
@@ -58,6 +67,11 @@ async function Results({ searchParams }: Pick<PageProps<"/explorar">, "searchPar
   }
 
   const center = { lat: p.lat, lng: p.lng };
+  if (userId) {
+    // Histórico só com os parâmetros da busca (o banco mantém as 100 mais recentes).
+    const query = new URLSearchParams(Object.entries(raw).flatMap(([k, v]) => [v].flat().filter((x): x is string => typeof x === "string").map((x) => [k, x])));
+    await supabase.from("searches").insert({ label: `${p.label} · ${p.r} km`, query: query.toString().slice(0, 2000) });
+  }
   const [acc, att, status, attStatus] = await Promise.all([
     supabase.rpc("accommodations_nearby", {
       p_lat: p.lat, p_lng: p.lng, p_radius_km: p.r,

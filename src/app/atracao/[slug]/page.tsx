@@ -6,6 +6,8 @@ import { formatDateTime } from "@/lib/format";
 import { confidenceLabel, VERIFICATION_LABELS } from "@/lib/verification";
 import { formatDistance, haversineMeters, openingHoursPtBr, parseCoordinates } from "@/modules/geo/coords";
 import { PlaceMap } from "@/components/PlaceMap";
+import { PlaceTools } from "@/components/user/PlaceTools";
+import { Reviews } from "@/components/user/Reviews";
 
 const INFO_TYPE: Record<string, string> = { atracao: "atração", descricao: "descrição", foto: "foto" };
 
@@ -119,6 +121,15 @@ async function Attraction({ params, searchParams }: PageProps<"/atracao/[slug]">
             Ver hospedagens e atrações perto daqui
           </Link>
         </div>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <Suspense fallback={null}>
+          <PlaceTools kind="attraction" id={a.id} back={`/atracao/${slug}`} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <Reviews kind="attraction" id={a.id} />
+        </Suspense>
       </div>
 
       <section>
