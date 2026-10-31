@@ -96,13 +96,14 @@ async function collectCells(cells: string[], kind: Kind, maxCells: number): Prom
 
 // Fotos e textos livres: busca por posição + nome, depois o enriquecimento pela Wikidata.
 // Lotes de 150 (até 300 descobertas e 450 enriquecimentos por execução); o restante fica para a próxima vez.
-export async function refreshMedia(db: SupabaseClient, kind: Kind) {
+// `deadline` (ms) evita estourar o tempo da função: o que sobrar continua na próxima execução.
+export async function refreshMedia(db: SupabaseClient, kind: Kind, deadline = Date.now() + 120_000) {
   const { data: wikidata } = await db.from("integrations").select("enabled").eq("id", "wikidata").single();
   if (!wikidata?.enabled) return; // fonte desligada no painel admin
   await log(db, "wikidata", { kind, etapa: "fotos e textos" }, async () => {
     let total = 0;
-    for (let n = 150, i = 0; n === 150 && i < 2; i++) total += n = await discoverMedia(db, kind, 150);
-    for (let n = 150, i = 0; n === 150 && i < 3; i++) total += n = await enrichPlaces(db, kind, 150);
+    for (let n = 150, i = 0; n === 150 && i < 2 && Date.now() < deadline; i++) total += n = await discoverMedia(db, kind, 150, deadline);
+    for (let n = 150, i = 0; n === 150 && i < 3 && Date.now() < deadline; i++) total += n = await enrichPlaces(db, kind, 150);
     return { records: total };
   }).catch(() => undefined);
 }

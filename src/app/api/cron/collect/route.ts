@@ -10,6 +10,7 @@ export const maxDuration = 300;
 // GET /api/cron/collect?at=lat,lng&r=25&cells=4&tipo=hospedagens|atracoes|todos → coleta manual de uma região
 // Protegida por CRON_SECRET (cabeçalho Authorization: Bearer <segredo>, enviado pelo Vercel Cron).
 export async function GET(request: NextRequest) {
+  const started = Date.now();
   const secret = process.env.CRON_SECRET;
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "não autorizado" }, { status: 401 });
@@ -27,7 +28,8 @@ export async function GET(request: NextRequest) {
     if (error) console.error("retenção falhou", error);
     const results: CollectResult[] = [];
     for (const kind of kinds) results.push(...(await collectStale(kind, cells).catch((e) => (console.error(e), []))));
-    for (const kind of kinds) await refreshMedia(createAdminClient(), kind);
+    // Atrações primeiro (rendem mais fotos) até 150 s; hospedagens até 250 s; a função tem 300 s.
+    for (const kind of [...kinds].reverse()) await refreshMedia(createAdminClient(), kind, started + (kind === "attraction" ? 150_000 : 250_000));
     return NextResponse.json({ retention, results });
   }
 

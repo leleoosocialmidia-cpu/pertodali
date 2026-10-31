@@ -11,7 +11,7 @@ type Place = { id: string; name: string; lat: number; lng: number; photo_url: st
 // Para lugares sem vínculo com a Wikidata: procura por posição + nome um item da Wikidata
 // (o enriquecimento traz foto e texto depois) e, se não achar, uma foto do Commons com o nome do lugar no título.
 // Uma consulta por quadrado de 0,1° (~11 km), cobrindo todos os lugares dele.
-export async function discoverMedia(db: SupabaseClient, kind: PlaceKind, limit = 150): Promise<number> {
+export async function discoverMedia(db: SupabaseClient, kind: PlaceKind, limit = 150, deadline = Infinity): Promise<number> {
   let query = db.from(placeTable(kind)).select("id, name, lat, lng, photo_url")
     .is("wikidata_id", null).is("wiki_checked_at", null).is("merged_into", null).limit(limit);
   if (kind === "accommodation") query = query.is("owner_id", null);
@@ -24,6 +24,7 @@ export async function discoverMedia(db: SupabaseClient, kind: PlaceKind, limit =
   const now = new Date().toISOString();
 
   for (const [key, group] of buckets) {
+    if (Date.now() > deadline) break; // o resto fica para a próxima execução (sem wiki_checked_at)
     const [blat, blng] = key.split("_").map((n) => Number(n) / 10);
     const near = (hits: GeoHit[], p: Place) =>
       hits.map((h) => ({ ...h, d: haversineMeters(p, { lat: h.lat, lng: h.lon }) })).filter((h) => h.d <= MAX_DISTANCE_M).sort((a, b) => a.d - b.d);
