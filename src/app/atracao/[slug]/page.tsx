@@ -34,7 +34,7 @@ async function Attraction({ params, searchParams }: PageProps<"/atracao/[slug]">
 
   const { data: a } = await supabase
     .from("attractions")
-    .select("id, name, description, description_source, address, city, state, lat, lng, phone, website, social, opening_hours, fee, fee_text, entry_price, rating, rating_count, wikipedia_url, photo_url, photo_page_url, photo_author, photo_license, details, confidence, verification_status, last_checked_at, attraction_categories(label)")
+    .select("id, name, category_id, description, description_source, address, city, state, lat, lng, phone, website, social, opening_hours, fee, fee_text, entry_price, rating, rating_count, wikipedia_url, photo_url, photo_page_url, photo_author, photo_license, details, confidence, verification_status, last_checked_at, attraction_categories(label)")
     .eq("slug", slug)
     .maybeSingle();
   if (!a) notFound();
@@ -66,7 +66,7 @@ async function Attraction({ params, searchParams }: PageProps<"/atracao/[slug]">
 
       <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-6">
-          <PlacePhoto place={a} />
+          <PlacePhoto place={a} kind="atracao" category={a.category_id} label={category} />
 
           {a.description && (
             <section>

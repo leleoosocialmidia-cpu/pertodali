@@ -1,10 +1,23 @@
 import { placeDetails } from "@/lib/place-details";
+import { NoPhoto } from "./NoPhoto";
 
 type Photo = { name: string; photo_url: string | null; photo_page_url: string | null; photo_author: string | null; photo_license: string | null };
 
 // Foto livre do Wikimedia Commons, sempre com autor, licença e link (exigência das licenças CC).
-export function PlacePhoto({ place }: { place: Photo }) {
-  if (!place.photo_url) return <p className="rounded-2xl border border-dashed border-zinc-300 bg-white/50 px-6 py-8 text-center text-sm text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900/40">Ainda não encontramos foto com licença livre deste lugar.</p>;
+export function PlacePhoto({ place, kind, category, label }: { place: Photo; kind: "hospedagem" | "atracao"; category?: string | null; label?: string }) {
+  if (!place.photo_url) {
+    // Sem foto livre: ilustração do tipo e o caminho para quem pode resolver (dono ou quem fotografou o lugar).
+    return (
+      <figure className="flex flex-col gap-2">
+        <NoPhoto kind={kind} category={category} label={label} size="large" />
+        <figcaption className="text-xs text-zinc-500">
+          {kind === "hospedagem"
+            ? <>É o responsável por este lugar? <a href="/para-estabelecimentos" className="underline">Cadastre-o e envie suas fotos</a>.</>
+            : <>Tem uma foto sua deste lugar? Publique no <a href="https://commons.wikimedia.org/wiki/Special:UploadWizard?uselang=pt-br" rel="noopener" target="_blank" className="underline">Wikimedia Commons</a> com licença livre e a localização: ela passa a aparecer aqui.</>}
+        </figcaption>
+      </figure>
+    );
+  }
   return (
     <figure>
       {/* eslint-disable-next-line @next/next/no-img-element */}

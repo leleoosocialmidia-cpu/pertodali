@@ -7,13 +7,18 @@ import { placeColumn, placeTable, type PlaceKind } from "./enrich";
 
 const MAX_DISTANCE_M = 300;
 type Place = { id: string; name: string; lat: number; lng: number; photo_url: string | null };
+export type Near = { lat: number; lng: number; radiusKm: number };
 
 // Para lugares sem vínculo com a Wikidata: procura por posição + nome um item da Wikidata
 // (o enriquecimento traz foto e texto depois) e, se não achar, uma foto do Commons com o nome do lugar no título.
 // Uma consulta por quadrado de 0,1° (~11 km), cobrindo todos os lugares dele.
-export async function discoverMedia(db: SupabaseClient, kind: PlaceKind, limit = 150, deadline = Infinity): Promise<number> {
+export async function discoverMedia(db: SupabaseClient, kind: PlaceKind, limit = 150, deadline = Infinity, near?: Near): Promise<number> {
   let query = db.from(placeTable(kind)).select("id, name, lat, lng, photo_url")
     .is("wikidata_id", null).is("wiki_checked_at", null).is("merged_into", null).limit(limit);
+  if (near) {
+    const dLat = near.radiusKm / 111.32, dLng = near.radiusKm / (111.32 * Math.cos((near.lat * Math.PI) / 180));
+    query = query.gte("lat", near.lat - dLat).lte("lat", near.lat + dLat).gte("lng", near.lng - dLng).lte("lng", near.lng + dLng);
+  }
   if (kind === "accommodation") query = query.is("owner_id", null);
   const { data, error } = await query;
   if (error) throw error;

@@ -8,7 +8,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_RADIUS_KM, MAX_RADIUS_KM } from "@/modules/geo/coords";
-import { collectRegion, collectionStatus } from "@/modules/collection/collect";
+import { areaMedia, collectRegion, collectionStatus } from "@/modules/collection/collect";
 import { sortAccommodations, sortAttractions, SORTS, VIEWS } from "@/modules/accommodations/sort";
 import { Sponsored } from "@/components/Sponsored";
 import { Explorer, type NearbyItem } from "./Explorer";
@@ -115,6 +115,9 @@ async function Results({ searchParams }: Pick<PageProps<"/explorar">, "searchPar
       }
     });
   }
+
+  // Uma busca de fotos por vez em cada servidor (a Wikimedia pede no máximo 1 pedido por segundo).
+  if (rateLimit("midia-area", 1, 60_000)) after(() => areaMedia(center, p.r).catch((e) => console.error("fotos da região", e)));
 
   const typeLabel = new Map(options.types.map((t) => [t.id, t.label]));
   const catLabel = new Map((cats.data ?? []).map((c) => [c.id, c.label]));

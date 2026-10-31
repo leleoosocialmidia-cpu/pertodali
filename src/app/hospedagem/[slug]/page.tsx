@@ -76,7 +76,7 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-10">
           <div className="flex flex-col gap-4">
-            {photos?.length ? <ListingGallery name={a.name} photos={photos} /> : <PlacePhoto place={a} />}
+            {photos?.length ? <ListingGallery name={a.name} photos={photos} /> : <PlacePhoto place={a} kind="hospedagem" label={(a.accommodation_types as unknown as { label: string } | null)?.label} />}
             {canManagePhotos && <ListingPhotosManager accommodationId={a.id} photos={photos ?? []} />}
           </div>
 

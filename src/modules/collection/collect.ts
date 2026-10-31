@@ -7,7 +7,8 @@ import type { BBox } from "@/integrations/types";
 import { ingestAccommodations } from "@/modules/accommodations/ingest";
 import { ingestAttractions } from "@/modules/attractions/ingest";
 import { enrichPlaces } from "@/modules/media/enrich";
-import { discoverMedia } from "@/modules/media/discover";
+import { discoverMedia, type Near } from "@/modules/media/discover";
+import { photosFromHints } from "@/modules/media/hints";
 import type { LatLng } from "@/modules/geo/coords";
 import { cellBBox, cellsForCircle } from "./cells";
 
@@ -94,18 +95,26 @@ async function collectCells(cells: string[], kind: Kind, maxCells: number): Prom
   return results;
 }
 
-// Fotos e textos livres: busca por posição + nome, depois o enriquecimento pela Wikidata.
-// Lotes de 150 (até 300 descobertas e 450 enriquecimentos por execução); o restante fica para a próxima vez.
+// Fotos e textos livres, do mais certo ao mais trabalhoso: foto indicada no próprio OSM, enriquecimento
+// pela Wikidata e, por último, busca por posição + nome. `near` limita a busca à região que o usuário está vendo.
 // `deadline` (ms) evita estourar o tempo da função: o que sobrar continua na próxima execução.
-export async function refreshMedia(db: SupabaseClient, kind: Kind, deadline = Date.now() + 120_000) {
+export async function refreshMedia(db: SupabaseClient, kind: Kind, deadline = Date.now() + 120_000, near?: Near) {
   const { data: wikidata } = await db.from("integrations").select("enabled").eq("id", "wikidata").single();
   if (!wikidata?.enabled) return; // fonte desligada no painel admin
   await log(db, "wikidata", { kind, etapa: "fotos e textos" }, async () => {
     let total = 0;
-    for (let n = 150, i = 0; n === 150 && i < 2 && Date.now() < deadline; i++) total += n = await discoverMedia(db, kind, 150, deadline);
+    for (let n = 50, i = 0; !near && n === 50 && i < 4 && Date.now() < deadline; i++) total += n = await photosFromHints(db, kind, 50, deadline);
     for (let n = 150, i = 0; n === 150 && i < 3 && Date.now() < deadline; i++) total += n = await enrichPlaces(db, kind, 150);
+    for (let n = 150, i = 0; n === 150 && i < 2 && Date.now() < deadline; i++) total += n = await discoverMedia(db, kind, 150, deadline, near);
     return { records: total };
   }).catch(() => undefined);
+}
+
+// Fotos da região que alguém está vendo, antes da fila nacional (ida e volta de ~1 min, depois da resposta).
+export async function areaMedia(center: LatLng, radiusKm: number) {
+  const db = createAdminClient();
+  const deadline = Date.now() + 60_000;
+  for (const kind of ["attraction", "accommodation"] as const) await refreshMedia(db, kind, deadline, { ...center, radiusKm: Math.min(radiusKm, 30) });
 }
 
 // Situação da coleta na área, para avisar o usuário quando os dados ainda estão chegando.

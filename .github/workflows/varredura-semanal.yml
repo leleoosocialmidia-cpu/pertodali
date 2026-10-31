@@ -11,7 +11,7 @@ on:
     inputs:
       minutos_fotos:
         description: "Minutos para buscar fotos e textos (Wikimedia) depois da varredura"
-        default: "30"
+        default: "150"
 
 concurrency: varredura
 
@@ -21,7 +21,7 @@ permissions:
 jobs:
   varredura:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 330
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: nao-usada-na-varredura
@@ -43,5 +43,5 @@ jobs:
           sh scripts/sweep-extract.sh brasil.osm.pbf saida "$(sed -n 1p filtros.txt)" "$(sed -n 2p filtros.txt)"
       - name: Gravar no banco
         env:
-          MINUTOS_FOTOS: ${{ inputs.minutos_fotos || '30' }}
+          MINUTOS_FOTOS: ${{ inputs.minutos_fotos || '150' }}
         run: npx tsx --conditions=react-server scripts/sweep.ts saida/hospedagens.geojsonseq saida/atracoes.geojsonseq "$MINUTOS_FOTOS"

@@ -12,6 +12,7 @@ import { btnPrimary, field } from "@/lib/ui";
 import type { MapPoint } from "@/components/MapView";
 import type { ExploreParams } from "./page";
 import { CollectionProgress } from "./CollectionProgress";
+import { NoPhoto } from "@/components/NoPhoto";
 
 const MapView = dynamic(() => import("@/components/MapView"), {
   ssr: false,
@@ -32,6 +33,7 @@ export type NearbyItem = {
   moderation?: string;
   fee?: string | null;
   photo_url?: string | null;
+  category_id?: string;
 };
 
 type Facet = { id: string; label: string; count: number };
@@ -315,7 +317,7 @@ function ResultItem({ item, center, card, href }: { item: NearbyItem; center: La
         // eslint-disable-next-line @next/next/no-img-element
         <div className="mb-3 overflow-hidden rounded-xl"><img src={item.photo_url} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" /></div>
       ) : (
-        <div className="mb-3 flex h-16 w-full items-center justify-center rounded-xl bg-[linear-gradient(135deg,var(--color-emerald-50),var(--color-zinc-100))] text-xs text-zinc-500 dark:bg-[linear-gradient(135deg,var(--color-emerald-950),var(--color-zinc-900))]">Sem foto livre disponível</div>
+        <div className="mb-3"><NoPhoto kind={href.startsWith("/hospedagem") ? "hospedagem" : "atracao"} category={item.category_id} label={item.typeLabel} /></div>
       ))}
       {!card && item.photo_url && (
         // eslint-disable-next-line @next/next/no-img-element

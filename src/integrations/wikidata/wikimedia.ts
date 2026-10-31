@@ -104,3 +104,28 @@ export async function geosearch(site: "wikidata" | "commons", lat: number, lng: 
   const data = await get<{ query?: { geosearch: GeoHit[] } }>(url);
   return data.query?.geosearch ?? [];
 }
+
+// Dica de foto vinda do OSM: arquivo ("File:X.jpg" ou URL do Commons, inclusive miniatura) ou categoria ("Category:Y").
+export function parseCommonsHint(hint: string): { file: string } | { category: string } | null {
+  const h = hint.trim();
+  const prefixed = h.match(/^(File|Category):\s*(.+)$/i);
+  if (prefixed) return prefixed[1].toLowerCase() === "file" ? { file: prefixed[2] } : { category: prefixed[2] };
+  const url = h.match(/^https?:\/\/(?:upload|commons)\.wikimedia\.org\/(.+)$/i);
+  if (!url) return null;
+  const path = url[1].split(/[?#]/)[0];
+  const page = path.match(/^wiki\/(?:File|Ficheiro|Arquivo):(.+)$/i);
+  if (page) return { file: decodeURIComponent(page[1]).replace(/_/g, " ") };
+  // upload.wikimedia.org/wikipedia/commons/a/ab/Nome.jpg ou .../thumb/a/ab/Nome.jpg/800px-Nome.jpg
+  const parts = path.split("/");
+  const thumb = parts.indexOf("thumb");
+  const name = thumb >= 0 ? parts[thumb + 3] : parts.at(-1);
+  return name && /\.(jpe?g|png|webp|gif|tiff?)$/i.test(name) ? { file: decodeURIComponent(name).replace(/_/g, " ") } : null;
+}
+
+// Primeira imagem de uma categoria do Commons (a licença é checada depois, em fetchCommonsPhotos).
+export async function firstFileInCategory(category: string): Promise<string | null> {
+  const url = `https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&list=categorymembers&cmtype=file&cmlimit=5&cmtitle=${encodeURIComponent(`Category:${category}`)}`;
+  const data = await get<{ query?: { categorymembers: { title: string }[] } }>(url);
+  const file = data.query?.categorymembers.find((m) => /\.(jpe?g|png|webp)$/i.test(m.title));
+  return file ? file.title.replace(/^File:/, "") : null;
+}
