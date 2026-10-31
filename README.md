@@ -10,7 +10,7 @@ Requisitos: Node 24+, Docker em execução.
 
 ```bash
 npm install
-npx supabase start -x studio,imgproxy,vector,logflare,edge-runtime,realtime,storage-api,supavisor,postgres-meta
+npx supabase start -x studio,imgproxy,vector,logflare,edge-runtime,realtime,supavisor,postgres-meta
 cp .env.example .env.local   # preencher com PUBLISHABLE_KEY e SECRET_KEY impressos pelo comando acima
 npm run dev                  # http://localhost:3000
 ```

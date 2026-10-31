@@ -5,7 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { formatBRL, formatDateTime } from "@/lib/format";
 import { confidenceLabel, VERIFICATION_LABELS } from "@/lib/verification";
 import { PlaceMap } from "@/components/PlaceMap";
-import { PlaceDetails, PlacePhoto } from "@/components/PlaceMedia";
+import { ListingGallery, PlaceDetails, PlacePhoto } from "@/components/PlaceMedia";
+import { ListingPhotosManager } from "@/components/ListingPhotosManager";
+import { getCurrentUser } from "@/lib/auth/user";
 import { PlaceTools } from "@/components/user/PlaceTools";
 import { Reviews } from "@/components/user/Reviews";
 
@@ -27,18 +29,21 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
 
   const { data: a } = await supabase
     .from("accommodations")
-    .select("id, slug, name, description, address, city, state, phone, website, social, rating, rating_count, max_guests, bedrooms, beds, confidence, verification_status, moderation, merged_into, last_checked_at, lat, lng, photo_url, photo_page_url, photo_author, photo_license, description_source, wikipedia_url, details, accommodation_types(label)")
+    .select("id, slug, name, owner_id, description, address, city, state, phone, website, social, rating, rating_count, max_guests, bedrooms, beds, confidence, verification_status, moderation, merged_into, last_checked_at, lat, lng, photo_url, photo_page_url, photo_author, photo_license, description_source, wikipedia_url, details, accommodation_types(label)")
     .eq("slug", slug)
     .maybeSingle();
   if (!a) notFound();
 
-  const [{ data: amenities }, { data: sources }, { data: offers }, { data: partners }] = await Promise.all([
+  const [{ data: amenities }, { data: sources }, { data: offers }, { data: partners }, { data: photos }, user] = await Promise.all([
     supabase.from("accommodation_amenities").select("verification_status, amenities(label)").eq("accommodation_id", a.id),
     supabase.from("source_records").select("id, source_url, verification_status, discovered_at, last_checked_at, integrations(name)").eq("accommodation_id", a.id),
     supabase.from("accommodation_offers").select("id, url, price, currency, price_basis, check_in, check_out, guests, taxes_included, fees, conditions, verification_status, last_checked_at, integrations(name)").eq("accommodation_id", a.id).order("price", { nullsFirst: false }),
     // Afiliados só ficam ligados com modelo de link cadastrado (regra do painel admin).
     supabase.from("integrations").select("id, name").eq("kind", "affiliate_link").eq("enabled", true),
+    supabase.from("accommodation_photos").select("id, url").eq("accommodation_id", a.id).order("position").order("created_at"),
+    getCurrentUser(),
   ]);
+  const canManagePhotos = !!user && (user.role === "admin" || user.id === a.owner_id);
 
   const point = { lat: a.lat, lng: a.lng };
   const typeLabel = (a.accommodation_types as unknown as { label: string } | null)?.label;
@@ -65,7 +70,8 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
 
       <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-6">
-          <PlacePhoto place={a} />
+          {photos?.length ? <ListingGallery name={a.name} photos={photos} /> : <PlacePhoto place={a} />}
+          {canManagePhotos && <ListingPhotosManager accommodationId={a.id} photos={photos ?? []} />}
           {a.description && (
             <section>
               <p className="whitespace-pre-line">{a.description}</p>

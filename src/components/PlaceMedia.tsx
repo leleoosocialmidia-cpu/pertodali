@@ -42,3 +42,25 @@ export function Thumb({ url, size = 48 }: { url: string | null | undefined; size
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={url} alt="" loading="lazy" width={size} height={size} className={`${size === 64 ? "h-16 w-16" : "h-12 w-12"} shrink-0 rounded-md object-cover`} />;
 }
+
+// Fotos enviadas pelo próprio estabelecimento: a primeira em destaque, as demais em grade.
+export function ListingGallery({ name, photos }: { name: string; photos: { id: string; url: string }[] }) {
+  const [cover, ...rest] = photos;
+  return (
+    <figure className="flex flex-col gap-2">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={cover.url} alt={`Foto de ${name}`} className="max-h-[28rem] w-full rounded-lg object-cover" />
+      {!!rest.length && (
+        <div className="grid grid-cols-4 gap-2">
+          {rest.map((p, i) => (
+            <a key={p.id} href={p.url} target="_blank" rel="noopener" aria-label={`Abrir foto ${i + 2} de ${name}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.url} alt="" loading="lazy" className="aspect-square w-full rounded-md object-cover transition hover:opacity-90" />
+            </a>
+          ))}
+        </div>
+      )}
+      <figcaption className="text-xs text-zinc-500">Fotos enviadas pelo estabelecimento.</figcaption>
+    </figure>
+  );
+}
