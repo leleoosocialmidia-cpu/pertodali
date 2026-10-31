@@ -42,7 +42,7 @@ Você faz os passos que envolvem criar contas e fazer login. Os comandos podem s
 | `NEXT_PUBLIC_SITE_URL` | `https://<seu-projeto>.vercel.app` |
 | `NEXT_PUBLIC_EMAIL_ENABLED` | `false` (sem domínio, não há envio de e-mail; a página de recuperação de senha avisa) |
 | `CRON_SECRET` | um valor aleatório longo, gerado com `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
-| `GEOCODER_USER_AGENT` | `PertoDali/0.1 (seu-email)`, exigido pela política do Nominatim |
+| `GEOCODER_USER_AGENT` | `PertoDali/0.1 (plataforma de turismo em testes)`; pode incluir um e-mail de contato. **Não use o endereço `*.vercel.app`**: o Overpass recusa com erro 406 (testado em 30/10/2026) |
 | `GEMINI_API_KEY` | **uma chave nova**, já que a de teste deve ser revogada |
 | `GEMINI_MODEL` | vazio (padrão `gemini-3.5-flash-lite`) |
 | `GEOAPIFY_API_KEY`, `OPENROUTESERVICE_API_KEY` | opcionais; sem elas os recursos ficam desligados e a interface avisa |
@@ -50,6 +50,8 @@ Você faz os passos que envolvem criar contas e fazer login. Os comandos podem s
 3. **Tarefa diária:** o arquivo `vercel.json` já agenda `/api/cron/collect` para 07:00 UTC (04:00 em Brasília), uma vez por dia, que é o limite da Hobby. A Vercel envia o `CRON_SECRET` automaticamente. A tarefa faz duas coisas:
    - roda a limpeza de dados antigos (retenção);
    - recoleta as 2 áreas de hospedagens e as 2 de atrações coletadas há mais tempo, desde que tenham mais de 30 dias.
+
+> A chave secreta precisa ser a completa. O comando `supabase projects api-keys` mostra a chave mascarada; use `--reveal` ou copie do painel.
 
 ## 3. Primeiro administrador
 

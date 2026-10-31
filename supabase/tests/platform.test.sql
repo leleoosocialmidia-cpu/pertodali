@@ -12,7 +12,7 @@ select is(
   (select coalesce(string_agg(p.proname, ', ' order by p.proname), '') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')
       and p.proname not in ('is_admin', 'owns_accommodation')
-      and p.prorettype <> 'pg_catalog.trigger'::regtype),
+      ),
   '', 'nenhuma função privilegiada inesperada aberta ao público');
 
 select ok(not has_function_privilege('anon', 'public.run_retention()', 'execute'), 'retenção fechada ao público');
