@@ -144,7 +144,7 @@ async function Results({ searchParams }: Pick<PageProps<"/explorar">, "searchPar
       center={{ ...center, label: p.label }}
       accommodations={accommodations}
       attractions={attractions}
-      collection={{ total: status.total + attStatus.total, done: status.done + attStatus.done, oldestCollectedAt: status.oldestCollectedAt }}
+      collection={{ total: status.total + attStatus.total, done: status.done + attStatus.done, failing: status.failing + attStatus.failing, oldestCollectedAt: status.oldestCollectedAt }}
       facets={facets}
       error={failed ? "Não foi possível carregar os resultados. Tente novamente." : undefined}
     />

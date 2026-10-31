@@ -19,7 +19,9 @@
 - Rodar fora do horário: GitHub → Actions → Varredura semanal do Brasil → **Run workflow** (dá para escolher quantos minutos gastar com fotos).
 - Para antes de passar de 420 MB no banco (plano grátis: 500 MB) e registra o motivo no log. Lugares removidos do OpenStreetMap continuam no banco (a varredura só cria e atualiza).
 - Por que não o Overpass: o servidor público recusa consultas do país inteiro e pede que uso automatizado em volume não passe por ele. A busca por região (quando alguém abre uma área sem dados) continua usando o Overpass.
-- Uso do GitHub Actions: cerca de 1 hora por semana, dentro das 2.000 min/mês grátis de repositório privado.
+- Grava só o que é novo ou mudou; lugar igual só renova a data de consulta uma vez por mês (sem reescrever o banco toda semana).
+- Volume medido (taginfo da Geofabrik, out/2026): ~21 mil hospedagens e ~77 mil atrações com nome (46 mil são parques e praças). Estimativa: ~230 MB no banco; primeira carga ~1 h; semanas seguintes ~20 min + 30 min de fotos. Uso do GitHub Actions: ~200 min/mês das 2.000 grátis.
+- Coleta por região (Overpass) em produção falhou em ~70% das tentativas em out/2026 (tempo esgotado, 429/502); quando funciona, ~40 s por área. A tela do Explorar mostra o progresso e o tempo estimado (`/api/coleta`).
 
 ## Premium (fase de testes)
 

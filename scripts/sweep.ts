@@ -6,7 +6,7 @@
 import { createReadStream } from "node:fs";
 import { createInterface } from "node:readline";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { featureToElement, normalizeOsm } from "@/integrations/osm/normalize";
+import { featureToElement, normalizeOsm, sameOsmData, type OverpassElement } from "@/integrations/osm/normalize";
 import { OSMIUM_ATTRACTION_FILTERS, isTouristAttraction, normalizeOsmAttraction } from "@/integrations/osm/attractions";
 import { TOURISM } from "@/integrations/osm/overpass";
 import { ingestAccommodations } from "@/modules/accommodations/ingest";
@@ -15,7 +15,8 @@ import { cellId } from "@/modules/collection/cells";
 import { refreshMedia } from "@/modules/collection/collect";
 
 const MAX_DB_BYTES = 420 * 1024 * 1024; // folga sob os 500 MB do plano grátis
-const WORKERS = 6;
+const WORKERS = 16; // o banco fica em São Paulo e o GitHub nos EUA: ~150 ms por pedido, então paralelizar compensa
+const RECHECK_DAYS = 25; // lugar sem mudança só regrava a data de consulta uma vez por mês (evita reescrever o banco toda semana)
 const CHUNK = 100;
 
 async function* elements(path: string) {
@@ -64,12 +65,37 @@ async function main() {
     }
     // Vizinhos no mesmo lote: a deduplicação compara com o que já foi gravado.
     records.sort((a, b) => cellId(a.lat, a.lng).localeCompare(cellId(b.lat, b.lng)));
-    console.log(`${kind}: ${records.length} registros`);
+    for (const r of records as { lat: number; lng: number }[]) cells.add(cellId(r.lat, r.lng));
+
+    // Só grava o que é novo ou mudou; o resto no máximo renova a data de consulta.
+    const placeCol = kind === "accommodation" ? "accommodation_id" : "attraction_id";
+    const known = new Map<string, { id: string; place: string; raw: OverpassElement; checked: string }>();
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await db.from("source_records").select(`id, external_id, raw, last_checked_at, ${placeCol}`)
+        .eq("integration_id", "osm").not(placeCol, "is", null).order("id").range(from, from + 999);
+      if (error) throw error;
+      for (const k of (data ?? []) as unknown as Record<string, string & OverpassElement>[]) known.set(k.external_id, { id: k.id, place: k[placeCol], raw: k.raw as unknown as OverpassElement, checked: k.last_checked_at });
+      if (!data || data.length < 1000) break;
+    }
+    const stale = Date.now() - RECHECK_DAYS * 86_400_000;
+    const touch: { id: string; place: string }[] = [];
+    const changed = (records as { externalId: string; raw: OverpassElement }[]).filter((r) => {
+      const k = known.get(r.externalId);
+      if (!k || !sameOsmData(k.raw, r.raw)) return true;
+      if (new Date(k.checked).getTime() < stale) touch.push(k);
+      return false;
+    });
+    console.log(`${kind}: ${records.length} registros, ${changed.length} novos ou alterados, ${touch.length} só com a data renovada`);
 
     const { data: entry } = await db.from("collection_logs").insert({ integration_id: "osm", status: "running", area: { escopo: "brasil", kind } }).select("id").single();
     const totals: Record<string, number> = {};
     let failed = 0;
-    await parallel(records as never[], async (chunk) => {
+    const now = new Date().toISOString();
+    await parallel(touch as never[], async (chunk: { id: string; place: string }[]) => {
+      await db.from("source_records").update({ last_checked_at: now }).in("id", chunk.map((t) => t.id));
+      await db.from(kind === "accommodation" ? "accommodations" : "attractions").update({ last_checked_at: now }).in("id", chunk.map((t) => t.place));
+    });
+    await parallel(changed as never[], async (chunk) => {
       try {
         const stats = kind === "accommodation" ? await ingestAccommodations(db, chunk) : await ingestAttractions(db, chunk);
         for (const [k, v] of Object.entries(stats)) totals[k] = (totals[k] ?? 0) + v;
@@ -78,10 +104,9 @@ async function main() {
         console.error("lote falhou:", e instanceof Error ? e.message : e);
       }
     });
-    for (const r of records as { lat: number; lng: number }[]) cells.add(cellId(r.lat, r.lng));
     await db.from("collection_logs").update({
       status: failed ? "error" : "ok", records: records.length, finished_at: new Date().toISOString(),
-      error: failed ? `${failed} registros não gravados` : null, area: { escopo: "brasil", kind, ...totals },
+      error: failed ? `${failed} registros não gravados` : null, area: { escopo: "brasil", kind, ...totals, sem_mudanca: records.length - changed.length },
     }).eq("id", entry?.id);
     console.log(`${kind}:`, totals, failed ? `${failed} com erro` : "");
   }

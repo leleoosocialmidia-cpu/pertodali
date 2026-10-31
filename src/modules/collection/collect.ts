@@ -41,7 +41,7 @@ async function log<T>(db: SupabaseClient, integrationId: string, area: Record<st
     await db.from("collection_logs").update({ status: "ok", records: Number(result.records ?? 0), finished_at: new Date().toISOString(), area: { ...area, ...result } }).eq("id", entry?.id);
     return result;
   } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
+    const message = e instanceof Error ? e.message : JSON.stringify(e);
     await db.from("collection_logs").update({ status: "error", error: message, finished_at: new Date().toISOString() }).eq("id", entry?.id);
     throw e;
   }
@@ -79,7 +79,7 @@ async function collectCells(cells: string[], kind: Kind, maxCells: number): Prom
         const r = await log(db, runner.id, { cell, kind }, () => runner.run(db, cellBBox(cell)));
         results.push({ cell, kind, source: runner.id, ok: true, records: r.records });
       } catch (e) {
-        cellError = e instanceof Error ? e.message : String(e);
+        cellError = e instanceof Error ? e.message : JSON.stringify(e);
         results.push({ cell, kind, source: runner.id, ok: false, error: cellError });
       }
     }
@@ -112,8 +112,21 @@ export async function refreshMedia(db: SupabaseClient, kind: Kind, deadline = Da
 export async function collectionStatus(center: LatLng, radiusKm: number, kind: Kind) {
   const cells = cellsForCircle(center, radiusKm);
   const db = createAdminClient();
-  const { data } = await db.from("collection_cells").select("status, collected_at").eq("kind", kind).in("cell", cells);
+  const { data } = await db.from("collection_cells").select("status, collected_at, started_at").eq("kind", kind).in("cell", cells);
   const done = (data ?? []).filter((c) => c.status === "ok");
   const oldest = done.map((c) => c.collected_at as string).sort()[0] ?? null;
-  return { total: cells.length, done: done.length, oldestCollectedAt: oldest };
+  const recent = Date.now() - 10 * 60_000; // coleta travada há mais de 10 min volta para a fila
+  const collecting = (data ?? []).filter((c) => c.status === "coletando" && new Date(c.started_at as string).getTime() > recent).length;
+  const failing = (data ?? []).filter((c) => c.status === "erro").length;
+  return { total: cells.length, done: done.length, collecting, failing, oldestCollectedAt: oldest };
+}
+
+const DEFAULT_CELL_SECONDS = 40; // mediana medida em produção (out/2026): consulta Overpass + gravação
+
+// Segundos típicos por área: mediana das últimas coletas bem-sucedidas (a fila é processada uma área por vez).
+export async function secondsPerCell(): Promise<number> {
+  const { data } = await createAdminClient().from("collection_logs").select("started_at, finished_at")
+    .eq("integration_id", "osm").eq("status", "ok").not("area->cell", "is", null).order("started_at", { ascending: false }).limit(30);
+  const durations = (data ?? []).map((l) => (new Date(l.finished_at as string).getTime() - new Date(l.started_at as string).getTime()) / 1000).sort((a, b) => a - b);
+  return durations.length >= 5 ? Math.round(durations[Math.floor(durations.length / 2)]) : DEFAULT_CELL_SECONDS;
 }

@@ -131,3 +131,11 @@ export function featureToElement(f: GeoJsonFeature): OverpassElement | null {
     tags: Object.fromEntries(Object.entries(tags).map(([k, v]) => [k, String(v)])),
   };
 }
+
+// Mesmo lugar sem mudança desde a última gravação: mesmas etiquetas e posição (~10 m). A varredura pula esses.
+export function sameOsmData(stored: OverpassElement | null | undefined, el: OverpassElement): boolean {
+  if (!stored) return false;
+  const pos = (e: OverpassElement) => [e.lat ?? e.center?.lat, e.lon ?? e.center?.lon].map((v) => (v === undefined ? "" : v.toFixed(4))).join(",");
+  const tags = (e: OverpassElement) => JSON.stringify(Object.entries(e.tags ?? {}).sort(([a], [b]) => a.localeCompare(b)));
+  return pos(stored) === pos(el) && tags(stored) === tags(el);
+}

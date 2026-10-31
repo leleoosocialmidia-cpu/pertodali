@@ -11,6 +11,7 @@ import { formatBRL } from "@/lib/format";
 import { btnPrimary, field } from "@/lib/ui";
 import type { MapPoint } from "@/components/MapView";
 import type { ExploreParams } from "./page";
+import { CollectionProgress } from "./CollectionProgress";
 
 const MapView = dynamic(() => import("@/components/MapView"), {
   ssr: false,
@@ -44,7 +45,7 @@ type Props = {
   center: (LatLng & { label: string }) | null;
   accommodations: NearbyItem[];
   attractions: NearbyItem[];
-  collection?: { total: number; done: number; oldestCollectedAt: string | null };
+  collection?: { total: number; done: number; failing: number; oldestCollectedAt: string | null };
   facets?: Facet[];
   error?: string;
   initialQuery?: string;
@@ -166,9 +167,7 @@ export function Explorer({ params, options, center, accommodations, attractions,
       )}
 
       {center && collection && collection.done < collection.total && (
-        <p role="status" className="rounded-xl bg-sky-50 p-3 text-sm text-sky-900 dark:bg-sky-950 dark:text-sky-200">
-          Coletando dados desta região ({collection.done} de {collection.total} áreas prontas). Atualize a página em instantes para ver mais resultados.
-        </p>
+        <CollectionProgress lat={center.lat} lng={center.lng} r={radiusKm} initial={collection} />
       )}
 
       {view === "mapa" && center ? (
