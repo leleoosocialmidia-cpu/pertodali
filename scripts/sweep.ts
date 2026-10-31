@@ -15,7 +15,7 @@ import { cellId } from "@/modules/collection/cells";
 import { refreshMedia } from "@/modules/collection/collect";
 
 const MAX_DB_BYTES = 420 * 1024 * 1024; // folga sob os 500 MB do plano grátis
-const WORKERS = 16; // o banco fica em São Paulo e o GitHub nos EUA: ~150 ms por pedido, então paralelizar compensa
+const WORKERS = 10; // o banco fica em São Paulo e o GitHub nos EUA: ~150 ms por pedido, então paralelizar compensa
 const RECHECK_DAYS = 25; // lugar sem mudança só regrava a data de consulta uma vez por mês (evita reescrever o banco toda semana)
 const CHUNK = 100;
 
@@ -55,14 +55,31 @@ async function main() {
     return Number(data) < MAX_DB_BYTES;
   };
   const cells = new Set<string>();
+  // Um elemento do OSM só pode ser de um tipo (ex.: hotel em casarão histórico fica como hospedagem).
+  const owner = new Map<string, "accommodation" | "attraction">();
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.from("source_records").select("external_id, accommodation_id, attraction_id")
+      .eq("integration_id", "osm").order("id").range(from, from + 999);
+    if (error) throw error;
+    for (const k of data ?? []) if (k.accommodation_id || k.attraction_id) owner.set(k.external_id, k.accommodation_id ? "accommodation" : "attraction");
+    if (!data || data.length < 1000) break;
+  }
 
   for (const kind of ["accommodation", "attraction"] as const) {
     if (!(await sizeOk())) { console.error("banco perto do limite do plano grátis: varredura interrompida"); process.exitCode = 1; break; }
     const records = [];
+    const seen = new Set<string>();
+    let otherKind = 0;
     for await (const el of elements(kind === "accommodation" ? accPath : attPath)) {
       const r = kind === "accommodation" ? normalizeOsm(el) : isTouristAttraction(el.tags ?? {}) ? normalizeOsmAttraction(el) : null;
-      if (r) records.push(r);
+      if (!r || seen.has(r.externalId)) continue; // o osmium pode exportar o mesmo elemento duas vezes
+      seen.add(r.externalId);
+      const o = owner.get(r.externalId);
+      if (o && o !== kind) { otherKind++; continue; }
+      owner.set(r.externalId, kind);
+      records.push(r);
     }
+    if (otherKind) console.log(`${kind}: ${otherKind} já cadastrados como o outro tipo (ignorados)`);
     // Vizinhos no mesmo lote: a deduplicação compara com o que já foi gravado.
     records.sort((a, b) => cellId(a.lat, a.lng).localeCompare(cellId(b.lat, b.lng)));
     for (const r of records as { lat: number; lng: number }[]) cells.add(cellId(r.lat, r.lng));
@@ -99,9 +116,22 @@ async function main() {
       try {
         const stats = kind === "accommodation" ? await ingestAccommodations(db, chunk) : await ingestAttractions(db, chunk);
         for (const [k, v] of Object.entries(stats)) totals[k] = (totals[k] ?? 0) + v;
-      } catch (e) {
-        failed += chunk.length;
-        console.error("lote falhou:", e instanceof Error ? e.message : e);
+      } catch {
+        // Um registro ruim não derruba o lote: grava um a um, com uma nova tentativa (banco ocupado).
+        for (const record of chunk) {
+          let ok = false;
+          for (let attempt = 0; attempt < 2 && !ok; attempt++) {
+            try {
+              const stats = kind === "accommodation" ? await ingestAccommodations(db, [record]) : await ingestAttractions(db, [record]);
+              for (const [k, v] of Object.entries(stats)) totals[k] = (totals[k] ?? 0) + v;
+              ok = true;
+            } catch (e) {
+              if (attempt) console.error("registro falhou:", (record as { externalId: string }).externalId, (e as { message?: string }).message ?? e);
+              else await new Promise((r) => setTimeout(r, 2000));
+            }
+          }
+          if (!ok) failed++;
+        }
       }
     });
     await db.from("collection_logs").update({
