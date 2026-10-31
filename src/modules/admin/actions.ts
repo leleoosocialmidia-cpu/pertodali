@@ -105,6 +105,17 @@ export async function setRole(_: ActionState, form: FormData): Promise<ActionSta
   return done(role === "admin" ? "Agora é administrador." : "Agora é usuário comum.", error);
 }
 
+// Libera ou encerra o Premium (fase de testes: sem pagamento online).
+export async function setPremium(_: ActionState, form: FormData): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const id = uuid.parse(form.get("id"));
+  const days = z.coerce.number().int().min(0).max(366).parse(form.get("days"));
+  const until = days ? new Date(Date.now() + days * 86_400_000).toISOString() : null;
+  const { error } = await admin.db.from("profiles").update({ premium_until: until }).eq("id", id);
+  if (!error) await audit(admin, "premium", id, { days, until });
+  return done(days ? `Premium liberado por ${days} dias.` : "Premium encerrado.", error);
+}
+
 export async function setLinkTemplate(_: ActionState, form: FormData): Promise<ActionState> {
   const admin = await requireAdmin();
   const { db } = admin;

@@ -4,12 +4,28 @@
 
 | Quando | O quê |
 |---|---|
-| Diário (automático) | `/api/cron/collect`: retenção de dados e recoleta das áreas mais antigas |
+| Diário (automático) | `/api/cron/collect`: retenção de dados, recoleta das áreas mais antigas, fotos e textos |
+| Semanal (automático, segunda 03:00) | GitHub Actions **Varredura semanal do Brasil**: baixa o extrato do OpenStreetMap (Geofabrik), atualiza todas as hospedagens e atrações e marca as áreas como coletadas. Conferir o resultado em **Actions** no GitHub e em **Admin → Fontes e coletas** |
 | Semanal | Abrir **Admin → Visão geral**: cadastros pendentes, duplicidades, avaliações recentes, coletas com erro |
 | Semanal | **Backup manual**, porque o plano gratuito do Supabase não tem backup automático (comandos abaixo) |
 | Mensal | Uso dos planos gratuitos no painel da Vercel e do Supabase (banco até 500 MB, 5 GB de tráfego) |
 | Mensal | `npm outdated` e `npm audit`; atualizar em uma branch e rodar a suíte inteira antes de publicar |
 | A cada 6 meses ou quando houver suspeita | Trocar as chaves: `SUPABASE_SECRET_KEY`, `CRON_SECRET`, `GEMINI_API_KEY` |
+
+## Varredura semanal do Brasil
+
+- Arquivos: `.github/workflows/varredura-semanal.yml`, `scripts/sweep-extract.sh` (osmium) e `scripts/sweep.ts` (gravação, com a mesma ingestão da coleta por região).
+- Segredos do repositório (GitHub → Settings → Secrets and variables → Actions): `SUPABASE_URL` e `SUPABASE_SECRET_KEY`.
+- Rodar fora do horário: GitHub → Actions → Varredura semanal do Brasil → **Run workflow** (dá para escolher quantos minutos gastar com fotos).
+- Para antes de passar de 420 MB no banco (plano grátis: 500 MB) e registra o motivo no log. Lugares removidos do OpenStreetMap continuam no banco (a varredura só cria e atualiza).
+- Por que não o Overpass: o servidor público recusa consultas do país inteiro e pede que uso automatizado em volume não passe por ele. A busca por região (quando alguém abre uma área sem dados) continua usando o Overpass.
+- Uso do GitHub Actions: cerca de 1 hora por semana, dentro das 2.000 min/mês grátis de repositório privado.
+
+## Premium (fase de testes)
+
+- Sem pagamento online. **Admin → Usuários → Liberar Premium (30 dias)**; fica na auditoria. Administradores têm todos os recursos.
+- Limites do grátis em `src/modules/plans/limits.ts` (assistente: 2 pedidos; roteiro: 3 dias; 3 roteiros salvos). A checagem é feita no servidor.
+- Antes de cobrar: CNPJ, plano comercial de hospedagem (a Vercel Hobby não permite uso comercial) e integração de pagamento (Mercado Pago ou Stripe) gravando `profiles.premium_until`.
 
 ## Backup manual
 

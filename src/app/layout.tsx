@@ -26,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         <Header />
         <div id="conteudo" className="flex flex-1 flex-col">{children}</div>
-        <footer className="mt-16 bg-emerald-950 text-emerald-100/80">
+        <footer className="mt-16 print:hidden bg-emerald-950 text-emerald-100/80">
           <div className="mx-auto flex max-w-6xl flex-col gap-3 px-6 py-10 text-sm sm:flex-row sm:items-center sm:justify-between">
             <p>
               <span className="font-display text-base font-semibold text-white">PertoDali</span>

@@ -109,3 +109,25 @@ export function normalizeOsm(el: OverpassElement): NormalizedAccommodation | nul
     raw: el,
   };
 }
+
+export type GeoJsonFeature = { properties: Record<string, string | number>; geometry: { type: string; coordinates: unknown } | null };
+
+// Feição exportada pelo osmium (varredura nacional) no formato do Overpass; centro do retângulo envolvente, como o "out center".
+export function featureToElement(f: GeoJsonFeature): OverpassElement | null {
+  if (!f.geometry) return null;
+  let s = 90, n = -90, w = 180, e = -180;
+  const walk = (c: unknown): void => {
+    if (typeof (c as number[])[0] === "number") {
+      const [lng, lat] = c as number[];
+      s = Math.min(s, lat); n = Math.max(n, lat); w = Math.min(w, lng); e = Math.max(e, lng);
+    } else (c as unknown[]).forEach(walk);
+  };
+  walk(f.geometry.coordinates);
+  const { "@type": type, "@id": id, ...tags } = f.properties;
+  if (!["node", "way", "relation"].includes(String(type))) return null;
+  return {
+    type: type as OverpassElement["type"], id: Number(id),
+    center: { lat: (s + n) / 2, lon: (w + e) / 2 },
+    tags: Object.fromEntries(Object.entries(tags).map(([k, v]) => [k, String(v)])),
+  };
+}

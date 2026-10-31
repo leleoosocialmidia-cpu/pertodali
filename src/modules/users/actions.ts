@@ -7,6 +7,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { safeNext } from "@/lib/auth/safe-next";
 import { buildItinerary, itineraryParams } from "@/modules/itinerary/build";
+import { getCurrentUser } from "@/lib/auth/user";
+import { FREE, maxDays } from "@/modules/plans/limits";
 
 export type ActionState = { error?: string; message?: string };
 
@@ -118,13 +120,18 @@ export async function deleteReview(form: FormData) {
 export async function saveItinerary(_: ActionState, form: FormData): Promise<ActionState> {
   const { supabase } = await requireUser(form);
   const name = z.string().trim().min(1).max(120).safeParse(form.get("name"));
-  const query = z.string().max(2000).parse(form.get("query"));
+  const query = z.string().max(4000).parse(form.get("query"));
   const params = new URLSearchParams(query);
   const p = itineraryParams.safeParse(Object.fromEntries([...params.keys()].map((k) => [k, params.getAll(k).length > 1 ? params.getAll(k) : params.get(k)])));
   if (!name.success || !p.success) return { error: "Roteiro inválido." };
+  const premium = !!(await getCurrentUser())?.premium;
+  if (!premium) {
+    const { count } = await supabase.from("itineraries").select("id", { count: "exact", head: true });
+    if ((count ?? 0) >= FREE.savedItineraries) return { error: `O plano grátis guarda até ${FREE.savedItineraries} roteiros. Apague um em Minha conta ou conheça o Premium.` };
+  }
 
   // Guarda as paradas do momento: os dados da região podem mudar depois.
-  const { plan } = await buildItinerary(p.data);
+  const { plan } = await buildItinerary({ ...p.data, dias: Math.min(p.data.dias, maxDays(premium)) });
   const snapshot = plan.days.map((d) => ({ day: d.day, totalKm: d.totalKm, stops: d.stops.map((s) => ({ slug: s.place.slug, name: s.place.name, arrive: s.arrive, leave: s.leave })) }));
   const { error } = await supabase.from("itineraries").insert({ name: name.data, query, snapshot });
   if (error) return fail(error);

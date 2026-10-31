@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { dedupeByName, planItinerary, travel } from "./plan";
+import { dedupeByName, planItinerary, scheduleDay, travel } from "./plan";
 
 const hotel = { lat: -22.74, lng: -45.59 };
 const p = (id: string, lat: number, lng: number, category = "mirante") => ({ id, name: id, category, lat, lng });
@@ -43,4 +43,14 @@ test("prioridade traz um lugar conhecido mais distante antes de um próximo sem 
 test("dedupeByName remove o mesmo nome a menos de 500 m", () => {
   const list = [p("Morro do Elefante", -22.74, -45.59), p("morro do elefante", -22.7409, -45.59, "pico"), p("Morro do Elefante", -22.9, -45.59)];
   expect(dedupeByName(list)).toHaveLength(2);
+});
+
+test("dia montado à mão mantém tudo, ordena e avisa quando passa das 18:00", () => {
+  const trails = Array.from({ length: 3 }, (_, i) => p(`trilha${i}`, -22.74 - (2 - i) * 0.01, -45.59, "trilha"));
+  const d = scheduleDay(hotel, 1, trails);
+  expect(d.stops.map((s) => s.place.id)).toEqual(["trilha2", "trilha1", "trilha0"]);
+  expect(d.late).toBe(true);
+  const ok = scheduleDay(hotel, 2, [p("mirante", -22.745, -45.59)]);
+  expect(ok.late).toBe(false);
+  expect(scheduleDay(hotel, 3, []).endsAt).toBe("09:00");
 });

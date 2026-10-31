@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { normalizeOsm, toUf } from "./normalize";
+import { featureToElement, normalizeOsm, toUf } from "./normalize";
 
 test("normaliza um nó de pousada com comodidades e contato", () => {
   const r = normalizeOsm({
@@ -50,4 +50,13 @@ test("toUf", () => {
   expect(toUf("Espírito Santo")).toBe("ES");
   expect(toUf("XX")).toBeNull();
   expect(toUf(undefined)).toBeNull();
+});
+
+test("converte feição do osmium para o formato do Overpass", () => {
+  const el = featureToElement({
+    properties: { "@type": "way", "@id": 42, tourism: "hotel", name: "Hotel X", stars: 3 },
+    geometry: { type: "Polygon", coordinates: [[[-45, -22], [-44, -22], [-44, -23], [-45, -22]]] },
+  });
+  expect(el).toEqual({ type: "way", id: 42, center: { lat: -22.5, lon: -44.5 }, tags: { tourism: "hotel", name: "Hotel X", stars: "3" } });
+  expect(featureToElement({ properties: { "@type": "area", "@id": 1 }, geometry: { type: "Point", coordinates: [0, 0] } })).toBeNull();
 });

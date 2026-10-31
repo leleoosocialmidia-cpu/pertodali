@@ -4,7 +4,7 @@ import { normalizeOsm, type OverpassElement } from "./normalize";
 const ENDPOINT = process.env.OVERPASS_URL || "https://overpass-api.de/api/interpreter";
 const USER_AGENT = process.env.GEOCODER_USER_AGENT || "PertoDali/0.1 (ambiente de testes)";
 
-const TOURISM = "hotel|guest_house|hostel|motel|apartment|chalet|camp_site|caravan_site|alpine_hut|wilderness_hut";
+export const TOURISM = "hotel|guest_house|hostel|motel|apartment|chalet|camp_site|caravan_site|alpine_hut|wilderness_hut";
 
 // Etiqueta do Overpass: ~10 mil consultas/dia e 1 GB/dia por usuário; 429/504 = tentar mais tarde.
 // https://dev.overpass-api.de/overpass-doc/en/preface/commons.html

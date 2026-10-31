@@ -8,14 +8,15 @@ const navLink = "rounded-xl px-3 py-2 text-sm font-medium text-zinc-700 hover:bg
 // Fixo no topo com fundo translúcido: a navegação fica à mão sem cobrir o conteúdo.
 export function Header() {
   return (
-    <header className="sticky top-0 z-50 border-b border-zinc-200/60 bg-background/75 backdrop-blur-xl dark:border-zinc-800/60">
+    <header className="sticky top-0 z-50 border-b print:hidden border-zinc-200/60 bg-background/75 backdrop-blur-xl dark:border-zinc-800/60">
       <nav aria-label="Principal" className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <Link href="/" className="font-display text-2xl font-semibold tracking-tight text-emerald-700 hover:opacity-80 dark:text-emerald-400">
           PertoDali
         </Link>
         <div className="flex items-center gap-1 sm:gap-2">
           <Link href="/explorar" className={navLink}>Explorar</Link>
-          <Link href="/assistente" className={navLink}>Assistente</Link>
+          <Link href="/assistente" className={`${navLink} hidden sm:block`}>Assistente</Link>
+          <Link href="/premium" className={navLink}>Premium</Link>
           <ThemeToggle />
           <span className="mx-1 hidden h-6 w-px bg-zinc-200 dark:bg-zinc-800 sm:block" aria-hidden="true" />
           <Suspense fallback={<span className="h-10 w-20 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-800" />}>

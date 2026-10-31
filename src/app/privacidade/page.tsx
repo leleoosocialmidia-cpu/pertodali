@@ -13,7 +13,7 @@ export default function Page() {
       <h2>Links de parceiros e patrocínio</h2>
       <p>Alguns links levam a parceiros que podem pagar comissão ao PertoDali, sem custo extra para você; eles são identificados na página. Destaques patrocinados aparecem num bloco marcado e não mudam a ordem dos resultados. Contamos os cliques nesses links apenas com o tipo do link, o destino e a hora, sem guardar quem clicou, IP ou navegador.</p>
       <h2>Inteligência artificial</h2>
-      <p>O texto dos pedidos ao assistente é enviado ao Google Gemini para ser interpretado. Antes do envio removemos automaticamente e-mails, telefones e CPFs; pedimos que você não inclua outros dados pessoais. No plano gratuito do Gemini, o Google pode usar esse texto para melhorar seus modelos.</p>
+      <p>O texto dos pedidos ao assistente é enviado ao Google Gemini para ser interpretado. Antes do envio removemos automaticamente e-mails, telefones e CPFs; pedimos que você não inclua outros dados pessoais. No plano gratuito do Gemini, o Google pode usar esse texto para melhorar seus modelos. Guardamos só a data de cada pedido (não o texto), para contar os pedidos grátis do plano gratuito.</p>
       <h2>Seus direitos (LGPD)</h2>
       <p>Você pode corrigir seus dados, baixar uma cópia de todos eles e excluir a conta a qualquer momento na página Minha conta.</p>
     </main>

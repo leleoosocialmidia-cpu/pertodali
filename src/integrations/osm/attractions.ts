@@ -84,17 +84,30 @@ export function normalizeOsmAttraction(el: OverpassElement): NormalizedAttractio
 
 // Restaurantes, bares e templos só entram com Wikidata (relevância turística); senão uma cidade grande
 // traria milhares de registros por célula e estouraria o banco gratuito.
+// Mesma regra na consulta Overpass (por região) e no filtro da varredura nacional (arquivo do Brasil).
+const FILTERS: [key: string, values: string[], needsWikidata: boolean][] = [
+  ["tourism", ["attraction", "viewpoint", "museum", "gallery", "theme_park", "zoo", "aquarium", "picnic_site"], false],
+  ["natural", ["waterfall", "beach", "peak", "cave_entrance", "spring", "hot_spring"], false],
+  ["waterway", ["waterfall"], false],
+  ["leisure", ["park", "nature_reserve", "water_park"], false],
+  ["boundary", ["protected_area", "national_park"], false],
+  ["historic", ["monument", "castle", "fort", "ruins", "archaeological_site", "manor"], false],
+  ["historic", ["memorial"], true],
+  ["amenity", ["place_of_worship", "restaurant", "cafe", "bar", "pub"], true],
+];
+
+export const isTouristAttraction = (t: Record<string, string>) =>
+  !!t.name && FILTERS.some(([key, values, wiki]) => values.includes(t[key]) && (!wiki || !!t.wikidata));
+
+// Para o osmium (varredura nacional): pré-filtro amplo; o refinamento é isTouristAttraction.
+export const OSMIUM_ATTRACTION_FILTERS = [...new Map(FILTERS.map(([k]) => [k, FILTERS.filter((f) => f[0] === k).flatMap((f) => f[1])])).entries()]
+  .map(([k, values]) => `nwr/${k}=${values.join(",")}`);
+
 const query = (b: BBox) => {
   const bb = `${b.south},${b.west},${b.north},${b.east}`;
+  const lines = FILTERS.map(([key, values, wiki]) => `nwr["${key}"~"^(${values.join("|")})$"]["name"]${wiki ? '["wikidata"]' : ""}(${bb});`);
   return `[out:json][timeout:90];(
-nwr["tourism"~"^(attraction|viewpoint|museum|gallery|theme_park|zoo|aquarium|picnic_site)$"]["name"](${bb});
-nwr["natural"~"^(waterfall|beach|peak|cave_entrance|spring|hot_spring)$"]["name"](${bb});
-nwr["waterway"="waterfall"]["name"](${bb});
-nwr["leisure"~"^(park|nature_reserve|water_park)$"]["name"](${bb});
-nwr["boundary"~"^(protected_area|national_park)$"]["name"](${bb});
-nwr["historic"~"^(monument|castle|fort|ruins|archaeological_site|manor)$"]["name"](${bb});
-nwr["historic"="memorial"]["name"]["wikidata"](${bb});
-nwr["amenity"~"^(place_of_worship|restaurant|cafe|bar|pub)$"]["name"]["wikidata"](${bb});
+${lines.join("\n")}
 relation["route"="hiking"]["name"](${bb});
 );out center tags;`;
 };

@@ -70,3 +70,26 @@ export function dedupeByName<T extends PlaceInput>(places: T[], withinMeters = 5
   }
   return kept;
 }
+
+// Dia montado pelo usuário: mantém todas as escolhas, ordena pelo vizinho mais próximo e avisa se passar das 18:00.
+export function scheduleDay<T extends PlaceInput>(start: LatLng, day: number, places: T[]): DayPlan<T> & { endsAt: string; late: boolean } {
+  const pending = [...places];
+  const stops: Stop<T>[] = [];
+  let here: LatLng = start;
+  let now = DAY_START;
+  let km = 0;
+  while (pending.length) {
+    let i = 0;
+    for (let j = 1; j < pending.length; j++) if (haversineMeters(here, pending[j]) < haversineMeters(here, pending[i])) i = j;
+    const [place] = pending.splice(i, 1);
+    const t = travel(here, place);
+    const leave = now + t.min + visitMinutes(place.category);
+    stops.push({ place, arrive: clock(now + t.min), leave: clock(leave), travelMin: t.min, travelKm: Math.round(t.km * 10) / 10, visitMin: visitMinutes(place.category) });
+    km += t.km;
+    now = leave;
+    here = place;
+  }
+  const back = stops.length ? travel(here, start) : { km: 0, min: 0 };
+  const end = stops.length ? now + back.min : DAY_START;
+  return { day, stops, returnKm: Math.round(back.km * 10) / 10, totalKm: Math.round((km + back.km) * 10) / 10, endsAt: clock(end), late: end > DAY_END };
+}

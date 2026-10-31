@@ -11,9 +11,10 @@ import { askAssistant, type AssistantState } from "./actions";
 const EXAMPLE = "Quero viajar com minha namorada, gastar até R$ 1.500 em três dias, encontrar uma pousada tranquila com piscina e conhecer atrações naturais perto de Campos do Jordão.";
 const box = `${field} w-full text-base`;
 
-export function Assistant() {
-  const [state, action, pending] = useActionState<AssistantState, FormData>(askAssistant, { request: "", result: null });
+export function Assistant({ triesLeft }: { triesLeft: number | null }) {
+  const [state, action, pending] = useActionState<AssistantState, FormData>(askAssistant, { request: "", result: null, triesLeft });
   const r = state.result;
+  const left = state.triesLeft ?? null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -30,7 +31,13 @@ export function Assistant() {
           O texto é enviado ao Google Gemini para interpretação (no plano gratuito pode ser usado para melhorar os modelos).
           Não inclua nomes, documentos ou contatos — e-mails, telefones e CPFs são removidos automaticamente.
         </p>
-        <button type="submit" disabled={pending} className="self-start rounded-xl bg-amber-700 px-5 py-2.5 font-semibold text-white hover:bg-amber-800 disabled:opacity-60">
+        {left !== null && (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            {left > 0 ? `Degustação do Premium: ${left === 1 ? "resta 1 pedido grátis" : `restam ${left} pedidos grátis`}.` : "Seus pedidos grátis acabaram."}{" "}
+            <Link href="/premium" className="font-medium text-emerald-700 underline dark:text-emerald-400">Conheça o Premium</Link>
+          </p>
+        )}
+        <button type="submit" disabled={pending || left === 0} className="self-start rounded-xl bg-amber-700 px-5 py-2.5 font-semibold text-white hover:bg-amber-800 disabled:opacity-60">
           {pending ? "Pensando…" : r?.ok ? "Refazer com ajuste" : "Pedir sugestões"}
         </button>
       </form>

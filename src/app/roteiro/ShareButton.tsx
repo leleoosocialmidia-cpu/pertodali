@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { btn } from "@/lib/ui";
 
 export function ShareButton() {
   const [copied, setCopied] = useState(false);
@@ -14,9 +15,10 @@ export function ShareButton() {
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
-  return (
-    <button onClick={share} className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">
-      {copied ? "Link copiado" : "Compartilhar"}
-    </button>
-  );
+  return <button onClick={share} className={btn}>{copied ? "Link copiado" : "Compartilhar"}</button>;
+}
+
+// Versão para imprimir ou salvar em PDF (o navegador oferece "Salvar como PDF").
+export function PrintButton() {
+  return <button onClick={() => window.print()} className={btn}>Imprimir / PDF</button>;
 }

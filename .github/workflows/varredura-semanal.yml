@@ -1,0 +1,47 @@
+# Varredura semanal do Brasil: baixa o extrato oficial do OpenStreetMap (Geofabrik, atualizado diariamente),
+# filtra hospedagens e atrações com o osmium e grava no Supabase. Assim as buscas já encontram os dados prontos.
+# O servidor público do Overpass não aceita consultas do país inteiro (e pede que uso automatizado não passe por ele).
+# Segredos do repositório: SUPABASE_URL e SUPABASE_SECRET_KEY.
+name: Varredura semanal do Brasil
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # segunda-feira, 03:00 em Brasília
+  workflow_dispatch:
+    inputs:
+      minutos_fotos:
+        description: "Minutos para buscar fotos e textos (Wikimedia) depois da varredura"
+        default: "30"
+
+concurrency: varredura
+
+permissions:
+  contents: read
+
+jobs:
+  varredura:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: nao-usada-na-varredura
+      NEXT_PUBLIC_SITE_URL: https://pertodali.vercel.app
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+      - name: Baixar extrato do Brasil (Geofabrik)
+        run: curl -fsSL --retry 3 -A "PertoDali/0.1 (varredura semanal)" -o brasil.osm.pbf https://download.geofabrik.de/south-america/brazil-latest.osm.pbf && ls -lh brasil.osm.pbf
+      - name: Filtrar e exportar
+        run: |
+          npx tsx --conditions=react-server scripts/sweep.ts filtros > filtros.txt
+          sh scripts/sweep-extract.sh brasil.osm.pbf saida "$(sed -n 1p filtros.txt)" "$(sed -n 2p filtros.txt)"
+      - name: Gravar no banco
+        env:
+          MINUTOS_FOTOS: ${{ inputs.minutos_fotos || '30' }}
+        run: npx tsx --conditions=react-server scripts/sweep.ts saida/hospedagens.geojsonseq saida/atracoes.geojsonseq "$MINUTOS_FOTOS"
