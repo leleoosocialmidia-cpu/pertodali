@@ -17,5 +17,6 @@ export function ActionForm({
   );
 }
 
-export const btn = "rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-100 disabled:opacity-60 dark:border-zinc-700 dark:hover:bg-zinc-800";
-export const field = "rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-900";
+export const btn = "inline-flex items-center justify-center rounded-xl border border-zinc-300 bg-white px-4 py-2 text-sm font-medium shadow-sm hover:border-zinc-400 hover:shadow disabled:pointer-events-none disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-600";
+export const btnPrimary = "inline-flex items-center justify-center rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800 hover:shadow-md disabled:pointer-events-none disabled:opacity-60";
+export const field = "rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm placeholder:text-zinc-500 hover:border-zinc-400 focus:border-emerald-600 focus:outline-none focus:ring-4 focus:ring-emerald-600/15 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-zinc-600";

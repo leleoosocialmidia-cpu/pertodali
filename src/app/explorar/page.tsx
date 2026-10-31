@@ -1,4 +1,9 @@
 import { Suspense } from "react";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { geocode } from "@/modules/geo/geocode";
+import { parseCoordinates } from "@/modules/geo/coords";
 import { after } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -66,7 +71,23 @@ async function Results({ searchParams }: Pick<PageProps<"/explorar">, "searchPar
   const options = { types: types.data ?? [], amenities: amenities.data ?? [] };
 
   if (p.lat === undefined || p.lng === undefined) {
-    return <Explorer params={p} options={options} center={null} accommodations={[]} attractions={[]} error={parsed.success ? undefined : "Endereço da busca inválido."} />;
+    // Busca vinda da home (?q=...): geocodifica aqui; um resultado só leva direto ao ponto.
+    const q = typeof raw.q === "string" ? raw.q.trim().slice(0, 200) : "";
+    let choices: Awaited<ReturnType<typeof geocode>> = [];
+    let qError: string | undefined;
+    if (q.length >= 2) {
+      if (!rateLimit(`geo:${clientIp(await headers())}`, 20, 60_000)) qError = "Muitas buscas seguidas. Aguarde um minuto.";
+      else {
+        const point = parseCoordinates(q);
+        if (point) redirect(`/explorar?lat=${point.lat}&lng=${point.lng}&r=${p.r}&label=${encodeURIComponent(`Coordenadas ${point.lat}, ${point.lng}`)}`);
+        const found = await geocode(q).catch(() => null);
+        choices = found ?? [];
+        if (!found) qError = "Serviço de endereços indisponível no momento. Tente coordenadas ou clique no mapa.";
+        else if (choices.length === 1) redirect(`/explorar?lat=${choices[0].lat.toFixed(5)}&lng=${choices[0].lng.toFixed(5)}&r=${p.r}&label=${encodeURIComponent(choices[0].label)}`);
+        else if (!choices.length) qError = "Nenhum lugar encontrado. Tente o nome da cidade e o estado.";
+      }
+    }
+    return <Explorer params={p} options={options} center={null} accommodations={[]} attractions={[]} initialQuery={q || undefined} initialChoices={choices} error={parsed.success ? qError : "Endereço da busca inválido."} />;
   }
 
   const center = { lat: p.lat, lng: p.lng };

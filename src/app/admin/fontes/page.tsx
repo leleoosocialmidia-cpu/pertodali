@@ -30,7 +30,7 @@ async function Sources() {
   return (
     <>
       <section>
-        <h2 className="mb-2 text-lg font-semibold">Fontes de dados</h2>
+        <h2 className="mb-4 text-2xl">Fontes de dados</h2>
         <ul className="flex flex-col gap-2 text-sm">
           {(integrations ?? []).map((i) => (
             <li key={i.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-zinc-200 p-2 dark:border-zinc-800">
@@ -44,7 +44,7 @@ async function Sources() {
       </section>
 
       <section>
-        <h2 className="mb-2 text-lg font-semibold">Áreas com erro de coleta</h2>
+        <h2 className="mb-4 text-2xl">Áreas com erro de coleta</h2>
         <p className="mb-2 text-xs text-zinc-500">Depois de 5 tentativas a área deixa de ser coletada automaticamente.</p>
         {!cells?.length ? <p className="text-sm text-zinc-500">Nenhuma.</p> : (
           <ul className="flex flex-col gap-2 text-sm">
@@ -60,7 +60,7 @@ async function Sources() {
       </section>
 
       <section>
-        <h2 className="mb-2 text-lg font-semibold">Últimas coletas</h2>
+        <h2 className="mb-4 text-2xl">Últimas coletas</h2>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead><tr><th className={cell}>Início</th><th className={cell}>Fonte</th><th className={cell}>Situação</th><th className={cell}>Registros</th><th className={cell}>Duração</th><th className={cell}>Detalhes</th></tr></thead>

@@ -16,7 +16,8 @@ export async function Reviews({ kind, id }: { kind: "accommodation" | "attractio
 
   return (
     <section>
-      <h2 className="mb-2 text-lg font-semibold">Avaliações de usuários do PertoDali</h2>
+      <h2 className="mb-1 text-2xl">Avaliações</h2>
+      <p className="mb-4 text-sm text-zinc-500">De usuários do PertoDali (única fonte de notas).</p>
       {!reviews?.length ? (
         <p className="text-sm text-zinc-500">Ainda sem avaliações.</p>
       ) : (

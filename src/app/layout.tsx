@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Geist } from "next/font/google";
+import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import { Header } from "@/components/Header";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+// Texto: Plus Jakarta Sans (legível em dados pequenos). Títulos: Fraunces (serifa orgânica, ar de guia de viagem).
+const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin", "latin-ext"] });
+const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin", "latin-ext"], axes: ["opsz", "SOFT"] });
 
 export const metadata: Metadata = {
   title: { default: "PertoDali — hospedagens e passeios perto de você", template: "%s · PertoDali" },
@@ -13,17 +15,25 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${geistSans.variable} h-full antialiased`}>
+    <html lang="pt-BR" className={`${jakarta.variable} ${fraunces.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:rounded focus:bg-white focus:p-2">
+        <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow-lg">
           Pular para o conteúdo
         </a>
         <Header />
         <div id="conteudo" className="flex flex-1 flex-col">{children}</div>
-        <footer className="border-t border-zinc-200 px-4 py-6 text-center text-xs text-zinc-500 dark:border-zinc-800">
-          PertoDali · versão de testes ·{" "}
-          <Link href="/privacidade" className="underline">Privacidade</Link> · Dados de mapa ©{" "}
-          <a href="https://www.openstreetmap.org/copyright" className="underline">colaboradores do OpenStreetMap</a>
+        <footer className="mt-16 border-t border-zinc-200/70 dark:border-zinc-800/70">
+          <div className="mx-auto flex max-w-6xl flex-col gap-3 px-6 py-10 text-sm text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
+            <p>
+              <span className="font-display text-base font-semibold text-emerald-700 dark:text-emerald-400">PertoDali</span>
+              <span className="ml-2">versão de testes</span>
+            </p>
+            <nav aria-label="Rodapé" className="flex flex-wrap gap-x-5 gap-y-2">
+              <Link href="/para-estabelecimentos" className="hover:text-foreground">Para estabelecimentos</Link>
+              <Link href="/privacidade" className="hover:text-foreground">Privacidade</Link>
+              <a href="https://www.openstreetmap.org/copyright" className="hover:text-foreground">Mapa © colaboradores do OpenStreetMap</a>
+            </nav>
+          </div>
         </footer>
       </body>
     </html>

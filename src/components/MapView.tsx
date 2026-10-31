@@ -58,15 +58,15 @@ export default function MapView({ center, radiusKm, points, onPick }: Props) {
       const d = data(latest.current.center, latest.current.radiusKm, latest.current.points);
       m.addSource("radius", { type: "geojson", data: d.radius });
       m.addSource("points", { type: "geojson", data: d.points });
-      m.addLayer({ id: "radius-fill", type: "fill", source: "radius", paint: { "fill-color": "#047857", "fill-opacity": 0.08 } });
-      m.addLayer({ id: "radius-line", type: "line", source: "radius", paint: { "line-color": "#047857", "line-width": 2 } });
+      m.addLayer({ id: "radius-fill", type: "fill", source: "radius", paint: { "fill-color": "#165335", "fill-opacity": 0.08 } });
+      m.addLayer({ id: "radius-line", type: "line", source: "radius", paint: { "line-color": "#165335", "line-width": 2 } });
       m.addLayer({
         id: "points",
         type: "circle",
         source: "points",
         paint: {
           "circle-radius": 6,
-          "circle-color": ["match", ["get", "kind"], "accommodation", "#1d4ed8", "#c2410c"],
+          "circle-color": ["match", ["get", "kind"], "accommodation", "#165335", "#b45309"],
           "circle-stroke-color": "#fff",
           "circle-stroke-width": 1.5,
         },
@@ -108,7 +108,7 @@ export default function MapView({ center, radiusKm, points, onPick }: Props) {
     marker.current?.remove();
     marker.current = null;
     if (center) {
-      marker.current = new maplibregl.Marker({ color: "#047857" }).setLngLat([center.lng, center.lat]).addTo(m);
+      marker.current = new maplibregl.Marker({ color: "#1c1a17" }).setLngLat([center.lng, center.lat]).addTo(m);
       const ring = circlePolygon(center, radiusKm, 16);
       const lngs = ring.map((p) => p[0]);
       const lats = ring.map((p) => p[1]);

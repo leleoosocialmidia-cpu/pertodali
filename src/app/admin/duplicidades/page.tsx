@@ -68,7 +68,7 @@ async function Queue() {
       </ul>
       {!!merged?.length && (
         <section>
-          <h2 className="mb-2 text-lg font-semibold">Agrupados recentemente</h2>
+          <h2 className="mb-4 text-2xl">Agrupados recentemente</h2>
           <ul className="flex flex-col gap-2 text-sm">
             {merged.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center gap-2">

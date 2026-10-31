@@ -4,11 +4,11 @@ type Photo = { name: string; photo_url: string | null; photo_page_url: string | 
 
 // Foto livre do Wikimedia Commons, sempre com autor, licença e link (exigência das licenças CC).
 export function PlacePhoto({ place }: { place: Photo }) {
-  if (!place.photo_url) return <p className="text-sm text-zinc-500">Ainda não encontramos foto com licença livre deste lugar.</p>;
+  if (!place.photo_url) return <p className="rounded-2xl border border-dashed border-zinc-300 bg-white/50 px-6 py-8 text-center text-sm text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900/40">Ainda não encontramos foto com licença livre deste lugar.</p>;
   return (
     <figure>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={place.photo_url} alt={`Foto de ${place.name}`} className="max-h-[28rem] w-full rounded-lg object-cover" />
+      <img src={place.photo_url} alt={`Foto de ${place.name}`} className="max-h-[30rem] w-full rounded-2xl object-cover" />
       <figcaption className="mt-1 text-xs text-zinc-500">
         Foto: {place.photo_author} · {place.photo_license} ·{" "}
         <a href={place.photo_page_url ?? "#"} rel="noopener nofollow" target="_blank" className="underline">Wikimedia Commons</a>
@@ -22,7 +22,7 @@ export function PlaceDetails({ details }: { details: Record<string, string> | nu
   if (!rows.length) return null;
   return (
     <section>
-      <h2 className="mb-2 text-lg font-semibold">Mais informações</h2>
+      <h2 className="mb-4 text-2xl">Mais informações</h2>
       <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
         {rows.map((r) => (
           <div key={r.label} className="contents">
@@ -49,7 +49,7 @@ export function ListingGallery({ name, photos }: { name: string; photos: { id: s
   return (
     <figure className="flex flex-col gap-2">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={cover.url} alt={`Foto de ${name}`} className="max-h-[28rem] w-full rounded-lg object-cover" />
+      <img src={cover.url} alt={`Foto de ${name}`} className="max-h-[30rem] w-full rounded-2xl object-cover" />
       {!!rest.length && (
         <div className="grid grid-cols-4 gap-2">
           {rest.map((p, i) => (

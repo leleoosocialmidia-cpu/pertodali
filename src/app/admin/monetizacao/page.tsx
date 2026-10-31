@@ -36,7 +36,7 @@ async function Monetization() {
   return (
     <>
       <section>
-        <h2 className="mb-2 text-lg font-semibold">Programas de afiliados</h2>
+        <h2 className="mb-4 text-2xl">Programas de afiliados</h2>
         <p className="mb-2 text-xs text-zinc-500">
           Cole o formato de link fornecido pelo programa depois da aprovação (não inventamos parâmetros).
           Com o modelo salvo, ligue a fonte em <Link href="/admin/fontes" className="underline">Fontes e coletas</Link>; a página da hospedagem passa a mostrar o link de parceiro com o aviso de comissão.
@@ -52,7 +52,7 @@ async function Monetization() {
       </section>
 
       <section>
-        <h2 className="mb-2 text-lg font-semibold">Destaques patrocinados</h2>
+        <h2 className="mb-4 text-2xl">Destaques patrocinados</h2>
         <p className="mb-2 text-xs text-zinc-500">No Explorar aparecem até 2 destaques em vigor dentro do raio da busca. Só hospedagens publicadas aparecem.</p>
         <SponsorshipForm />
         <ul className="mt-3 flex flex-col gap-2 text-sm">
@@ -74,7 +74,7 @@ async function Monetization() {
       </section>
 
       <section>
-        <h2 className="mb-2 text-lg font-semibold">Cliques de saída (30 dias)</h2>
+        <h2 className="mb-4 text-2xl">Cliques de saída (30 dias)</h2>
         {!clickRows.length ? <p className="text-sm text-zinc-500">Nenhum clique registrado.</p> : (
           <ul className="flex flex-col gap-1 text-sm">
             {clickRows.map((c) => <li key={`${c.kind}:${c.integration_id}`}>{KIND[c.kind] ?? c.kind}{c.integration_id && ` · ${c.integration_id}`}: <strong>{c.total}</strong></li>)}

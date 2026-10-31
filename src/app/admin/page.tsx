@@ -43,7 +43,7 @@ async function Overview() {
         Não há medição de visitas, tempo de resposta das páginas nem uso do assistente: isso exige uma ferramenta de análise (fase 10).
       </p>
       <section>
-        <h2 className="mb-2 text-lg font-semibold">Últimas ações administrativas</h2>
+        <h2 className="mb-4 text-2xl">Últimas ações administrativas</h2>
         {!audit?.length ? <p className="text-sm text-zinc-500">Nenhuma ação registrada.</p> : (
           <ul className="flex flex-col gap-1 text-sm">
             {audit.map((a) => (

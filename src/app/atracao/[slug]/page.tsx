@@ -20,7 +20,7 @@ const SOURCE_NOTE: Record<string, string> = {
 
 export default function Page({ params, searchParams }: PageProps<"/atracao/[slug]">) {
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
       <Suspense fallback={<p className="text-zinc-500">Carregando…</p>}>
         <Attraction params={params} searchParams={searchParams} />
       </Suspense>
@@ -52,7 +52,7 @@ async function Attraction({ params, searchParams }: PageProps<"/atracao/[slug]">
     <article className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
         <p className="text-sm text-zinc-500">{category}</p>
-        <h1 className="text-3xl font-bold tracking-tight">{a.name}</h1>
+        <h1 className="text-4xl leading-tight sm:text-5xl">{a.name}</h1>
         <p className="text-zinc-600 dark:text-zinc-400">
           {[a.address, a.city, a.state].filter(Boolean).join(" · ") || "Endereço não informado pela fonte"} · {a.lat.toFixed(5)}, {a.lng.toFixed(5)}
         </p>
@@ -79,7 +79,7 @@ async function Attraction({ params, searchParams }: PageProps<"/atracao/[slug]">
           )}
 
           <section>
-            <h2 className="mb-2 text-lg font-semibold">Visita</h2>
+            <h2 className="mb-4 text-2xl">Visita</h2>
             <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
               <dt className="text-zinc-500">Horários</dt>
               <dd>{a.opening_hours ? <>{openingHoursPtBr(a.opening_hours)} <span className="text-zinc-500">(não verificado)</span></> : "Não informado"}</dd>
@@ -96,7 +96,7 @@ async function Attraction({ params, searchParams }: PageProps<"/atracao/[slug]">
           <PlaceDetails details={a.details as Record<string, string> | null} />
 
           <section>
-            <h2 className="mb-2 text-lg font-semibold">Contato</h2>
+            <h2 className="mb-4 text-2xl">Contato</h2>
             <ul className="flex flex-col gap-1 text-sm">
               {a.phone && <li>Telefone: <a href={`tel:${a.phone.replace(/[^\d+]/g, "")}`} className="underline">{a.phone}</a></li>}
               {a.website && <li>Site oficial: <a href={a.website} rel="noopener nofollow" target="_blank" className="break-all underline">{a.website}</a></li>}
@@ -126,7 +126,7 @@ async function Attraction({ params, searchParams }: PageProps<"/atracao/[slug]">
       </div>
 
       <section>
-        <h2 className="mb-2 text-lg font-semibold">Fontes</h2>
+        <h2 className="mb-4 text-2xl">Fontes</h2>
         <ul className="flex flex-col gap-1 text-sm">
           {sources?.map((s) => (
             <li key={s.id}>
