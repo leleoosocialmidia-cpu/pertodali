@@ -130,13 +130,13 @@ async function Itinerary({ searchParams }: Pick<PageProps<"/roteiro">, "searchPa
                             {p.dias > 1 && (
                               <Form action="/roteiro" scroll={false} className="flex items-center gap-1">
                                 <Keep query={query} except={(k, v) => k === "p" && v.endsWith(`:${s.place.slug}`)} />
-                                <select name="p" aria-label={`Mover ${s.place.name} para outro dia`} defaultValue={`${d.day}:${s.place.slug}`} className="rounded-lg border border-zinc-300 bg-white px-1.5 py-1 dark:border-zinc-700 dark:bg-zinc-900">
+                                <select name="p" aria-label={`Mover ${s.place.name} para outro dia`} defaultValue={`${d.day}:${s.place.slug}`} className="min-h-8 rounded-lg border border-zinc-300 bg-white px-1.5 dark:border-zinc-700 dark:bg-zinc-900">
                                   {dayOptions.map((n) => <option key={n} value={`${n}:${s.place.slug}`}>Dia {n}</option>)}
                                 </select>
-                                <button className="text-emerald-700 underline dark:text-emerald-400">mover</button>
+                                <button className="min-h-8 px-1 text-emerald-700 underline dark:text-emerald-400">mover</button>
                               </Form>
                             )}
-                            <Link href={without(s.place.slug)} scroll={false} className="text-red-700 underline dark:text-red-400">remover</Link>
+                            <Link href={without(s.place.slug)} scroll={false} className="inline-flex min-h-8 items-center px-1 text-red-700 underline dark:text-red-400">remover</Link>
                           </div>
                         </div>
                       </li>
@@ -199,7 +199,7 @@ async function Itinerary({ searchParams }: Pick<PageProps<"/roteiro">, "searchPa
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {options.slice(0, MAX_OPTIONS).map((o) => (
-              <li key={o.id} className="flex gap-3 rounded-xl border border-zinc-200/80 p-3 text-sm dark:border-zinc-800">
+              <li key={o.id} className="flex min-w-0 gap-3 rounded-xl border border-zinc-200/80 p-3 text-sm dark:border-zinc-800">
                 <Thumb url={o.photo_url} size={48} />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <Link href={`/atracao/${o.slug}`} className="truncate font-medium hover:underline">{o.name}</Link>
@@ -207,11 +207,11 @@ async function Itinerary({ searchParams }: Pick<PageProps<"/roteiro">, "searchPa
                   <Form action="/roteiro" scroll={false} className="flex items-center gap-1">
                     <Keep query={query} except={() => false} />
                     {p.dias > 1 ? (
-                      <select name="p" aria-label={`Dia para ${o.name}`} className="rounded-lg border border-zinc-300 bg-white px-1.5 py-1 text-xs dark:border-zinc-700 dark:bg-zinc-900">
+                      <select name="p" aria-label={`Dia para ${o.name}`} className="min-h-8 rounded-lg border border-zinc-300 bg-white px-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900">
                         {dayOptions.map((n) => <option key={n} value={`${n}:${o.slug}`}>Dia {n}</option>)}
                       </select>
                     ) : <input type="hidden" name="p" value={`1:${o.slug}`} />}
-                    <button className={`${btnPrimary} px-3 py-1 text-xs`}>Adicionar</button>
+                    <button className={`${btnPrimary} min-h-8 px-3 py-1 text-xs`}>Adicionar</button>
                   </Form>
                 </div>
               </li>

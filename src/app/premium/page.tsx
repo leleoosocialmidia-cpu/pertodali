@@ -24,6 +24,7 @@ export default function Page() {
       <p className="mt-3 max-w-2xl text-zinc-600 dark:text-zinc-400">
         A busca continua grátis para todo mundo. O Premium é para quem planeja viagens com frequência e quer chegar com o roteiro pronto.
       </p>
+      <Link href="/assistente" className="mt-4 inline-flex rounded-xl bg-amber-700 px-4 py-2 font-semibold text-white hover:bg-amber-800">Experimentar o assistente de viagem</Link>
       <Suspense fallback={null}><Status /></Suspense>
 
       <div className={`${card} mt-8 overflow-x-auto p-0`}>

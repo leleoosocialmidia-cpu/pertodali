@@ -3,17 +3,17 @@ import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth/user";
 import { ThemeToggle } from "./ThemeToggle";
 
-const navLink = "rounded-xl px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-emerald-50 hover:text-emerald-800 dark:text-zinc-300 dark:hover:bg-white/10 sm:px-4";
+const navLink = "rounded-xl px-2 py-2 text-sm font-medium text-zinc-700 hover:bg-emerald-50 hover:text-emerald-800 dark:text-zinc-300 dark:hover:bg-white/10 sm:px-4";
 
 // Fixo no topo com fundo translúcido: a navegação fica à mão sem cobrir o conteúdo.
 export function Header() {
   return (
     <header className="sticky top-0 z-50 border-b print:hidden border-zinc-200/60 bg-background/75 backdrop-blur-xl dark:border-zinc-800/60">
-      <nav aria-label="Principal" className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <Link href="/" className="font-display text-2xl font-semibold tracking-tight text-emerald-700 hover:opacity-80 dark:text-emerald-400">
+      <nav aria-label="Principal" className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6">
+        <Link href="/" className="font-display text-xl font-semibold sm:text-2xl tracking-tight text-emerald-700 hover:opacity-80 dark:text-emerald-400">
           PertoDali
         </Link>
-        <div className="flex items-center gap-1 sm:gap-2">
+        <div className="flex items-center gap-0.5 sm:gap-2">
           <Link href="/explorar" className={navLink}>Explorar</Link>
           <Link href="/assistente" className={`${navLink} hidden sm:block`}>Assistente</Link>
           <Link href="/premium" className={navLink}>Premium</Link>
@@ -38,7 +38,7 @@ async function UserMenu() {
       </Link>
     </>
   ) : (
-    <Link href="/entrar" className="rounded-xl bg-amber-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-amber-800 hover:shadow-md">
+    <Link href="/entrar" className="rounded-xl bg-amber-700 px-3 py-2 text-sm font-semibold sm:px-4 text-white shadow-sm hover:bg-amber-800 hover:shadow-md">
       Entrar
     </Link>
   );

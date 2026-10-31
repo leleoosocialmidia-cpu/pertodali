@@ -335,7 +335,7 @@ function ResultItem({ item, center, card, href }: { item: NearbyItem; center: La
       {road ? (
         <span className="text-sm">{road}</span>
       ) : (
-        <button onClick={loadRoad} disabled={loading} className="self-start text-sm text-emerald-700 underline disabled:opacity-60 dark:text-emerald-400">
+        <button onClick={loadRoad} disabled={loading} className="-my-1 self-start py-1.5 text-sm text-emerald-700 underline disabled:opacity-60 dark:text-emerald-400">
           {loading ? "Calculando…" : "Ver distância por estrada"}
         </button>
       )}

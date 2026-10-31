@@ -33,6 +33,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <span className="ml-2">versão de testes</span>
             </p>
             <nav aria-label="Rodapé" className="flex flex-wrap gap-x-5 gap-y-2">
+              <Link href="/assistente" className="hover:text-white hover:underline">Assistente de viagem</Link>
+              <Link href="/assistente" className="hover:text-white hover:underline">Assistente de viagem</Link>
               <Link href="/para-estabelecimentos" className="hover:text-white hover:underline">Para estabelecimentos</Link>
               <Link href="/privacidade" className="hover:text-white hover:underline">Privacidade</Link>
               <a href="https://www.openstreetmap.org/copyright" className="hover:text-white hover:underline">Mapa © colaboradores do OpenStreetMap</a>
