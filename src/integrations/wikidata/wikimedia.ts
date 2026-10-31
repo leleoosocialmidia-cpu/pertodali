@@ -1,20 +1,26 @@
 // Wikidata (CC0), Wikipédia (CC BY-SA) e Wikimedia Commons (licença por arquivo).
 // Política de User-Agent: https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy
-const USER_AGENT = `${process.env.GEOCODER_USER_AGENT || "PertoDali/0.1 (ambiente de testes)"} bot`;
+// O endereço público do site serve de contato (o Overpass recusa "vercel.app", por isso este UA é só do Wikimedia).
+const SITE = process.env.NEXT_PUBLIC_SITE_URL?.startsWith("https://") ? process.env.NEXT_PUBLIC_SITE_URL : "ambiente de testes";
+const USER_AGENT = `PertoDali/0.1 (${SITE}) bot`;
 
-export type WikidataEntity = { id: string; description: string | null; image: string | null; website: string | null; ptwikiTitle: string | null };
+export type WikidataEntity = { id: string; label: string | null; description: string | null; image: string | null; website: string | null; ptwikiTitle: string | null };
 export type CommonsPhoto = { url: string; pageUrl: string; author: string; license: string };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// Pausa entre lotes e novas tentativas em 429/503, respeitando Retry-After (limites dos servidores Wikimedia).
+// Pausa entre requisições e novas tentativas curtas em 429/503. Se o servidor pedir pausa longa,
+// a execução para (erro) e o trabalho continua na próxima coleta, sem estourar o tempo da função.
 async function get<T>(url: string, attempt = 0): Promise<T> {
-  await sleep(500);
+  await sleep(1000);
   const res = await fetch(url, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(20_000) });
-  if ((res.status === 429 || res.status === 503) && attempt < 3) {
+  if ((res.status === 429 || res.status === 503) && attempt < 2) {
     const retryAfter = Number(res.headers.get("retry-after"));
-    await sleep(Math.min(Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 2000 * 2 ** attempt, 30_000));
-    return get<T>(url, attempt + 1);
+    const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 2000 * 2 ** attempt;
+    if (wait <= 10_000) {
+      await sleep(wait);
+      return get<T>(url, attempt + 1);
+    }
   }
   if (!res.ok) throw new Error(`${new URL(url).hostname} ${res.status}`);
   return res.json() as Promise<T>;
@@ -37,12 +43,13 @@ const firstString = (claims: Claim[] | undefined) => {
 export async function fetchEntities(ids: string[]): Promise<Map<string, WikidataEntity>> {
   const out = new Map<string, WikidataEntity>();
   for (const batch of chunks(ids, 50)) {
-    const url = `https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=descriptions|claims|sitelinks&languages=pt&sitefilter=ptwiki&ids=${batch.join("|")}`;
-    const data = await get<{ entities: Record<string, { descriptions?: { pt?: { value: string } }; claims?: Record<string, Claim[]>; sitelinks?: { ptwiki?: { title: string } }; missing?: string }> }>(url);
+    const url = `https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=labels|descriptions|claims|sitelinks&languages=pt|en&sitefilter=ptwiki&ids=${batch.join("|")}`;
+    const data = await get<{ entities: Record<string, { labels?: { pt?: { value: string }; en?: { value: string } }; descriptions?: { pt?: { value: string } }; claims?: Record<string, Claim[]>; sitelinks?: { ptwiki?: { title: string } }; missing?: string }> }>(url);
     for (const [id, e] of Object.entries(data.entities)) {
       if (e.missing !== undefined) continue;
       out.set(id, {
         id,
+        label: e.labels?.pt?.value ?? e.labels?.en?.value ?? null,
         description: e.descriptions?.pt?.value ?? null,
         image: firstString(e.claims?.P18),
         website: firstString(e.claims?.P856),
@@ -85,4 +92,15 @@ export async function fetchWikipediaExtracts(titles: string[]): Promise<Map<stri
     for (const p of data.query?.pages ?? []) if (p.extract) out.set(original.get(p.title) ?? p.title, p.extract.trim());
   }
   return out;
+}
+
+export type GeoHit = { title: string; lat: number; lon: number };
+
+// Itens (Wikidata) ou arquivos (Commons, namespace 6) com coordenadas num raio de até 10 km.
+// shortcut: no máximo 500 resultados por consulta; em áreas muito densas alguns ficam de fora.
+export async function geosearch(site: "wikidata" | "commons", lat: number, lng: number, radiusM = 10_000): Promise<GeoHit[]> {
+  const host = site === "wikidata" ? "www.wikidata.org" : "commons.wikimedia.org";
+  const url = `https://${host}/w/api.php?action=query&format=json&list=geosearch&gscoord=${lat}%7C${lng}&gsradius=${radiusM}&gslimit=500${site === "commons" ? "&gsnamespace=6" : ""}`;
+  const data = await get<{ query?: { geosearch: GeoHit[] } }>(url);
+  return data.query?.geosearch ?? [];
 }

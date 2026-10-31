@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatBRL, formatDateTime } from "@/lib/format";
 import { confidenceLabel, VERIFICATION_LABELS } from "@/lib/verification";
 import { PlaceMap } from "@/components/PlaceMap";
+import { PlaceDetails, PlacePhoto } from "@/components/PlaceMedia";
 import { PlaceTools } from "@/components/user/PlaceTools";
 import { Reviews } from "@/components/user/Reviews";
 
@@ -26,7 +27,7 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
 
   const { data: a } = await supabase
     .from("accommodations")
-    .select("id, slug, name, description, address, city, state, phone, website, social, rating, rating_count, max_guests, bedrooms, beds, confidence, verification_status, moderation, merged_into, last_checked_at, lat, lng, accommodation_types(label)")
+    .select("id, slug, name, description, address, city, state, phone, website, social, rating, rating_count, max_guests, bedrooms, beds, confidence, verification_status, moderation, merged_into, last_checked_at, lat, lng, photo_url, photo_page_url, photo_author, photo_license, description_source, wikipedia_url, details, accommodation_types(label)")
     .eq("slug", slug)
     .maybeSingle();
   if (!a) notFound();
@@ -64,8 +65,15 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
 
       <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-6">
-          {a.description && <p>{a.description}</p>}
-          <p className="text-sm text-zinc-500">Sem fotos licenciadas para exibição. Veja as fontes abaixo.</p>
+          <PlacePhoto place={a} />
+          {a.description && (
+            <section>
+              <p className="whitespace-pre-line">{a.description}</p>
+              {a.description_source === "wikipedia" && a.wikipedia_url && (
+                <p className="mt-1 text-xs text-zinc-500">Fonte: Wikipédia (CC BY-SA 4.0) · <a href={a.wikipedia_url} rel="noopener" target="_blank" className="underline">artigo completo</a></p>
+              )}
+            </section>
+          )}
 
           <section>
             <h2 className="mb-2 text-lg font-semibold">Comodidades</h2>
@@ -81,6 +89,8 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
               <p className="text-sm text-zinc-500">Nenhuma comodidade informada pelas fontes.</p>
             )}
           </section>
+
+          <PlaceDetails details={a.details as Record<string, string> | null} />
 
           <section>
             <h2 className="mb-2 text-lg font-semibold">Contato</h2>

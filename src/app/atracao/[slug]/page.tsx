@@ -6,6 +6,7 @@ import { formatDateTime } from "@/lib/format";
 import { confidenceLabel, VERIFICATION_LABELS } from "@/lib/verification";
 import { formatDistance, haversineMeters, openingHoursPtBr, parseCoordinates } from "@/modules/geo/coords";
 import { PlaceMap } from "@/components/PlaceMap";
+import { PlaceDetails, PlacePhoto } from "@/components/PlaceMedia";
 import { PlaceTools } from "@/components/user/PlaceTools";
 import { Reviews } from "@/components/user/Reviews";
 
@@ -33,7 +34,7 @@ async function Attraction({ params, searchParams }: PageProps<"/atracao/[slug]">
 
   const { data: a } = await supabase
     .from("attractions")
-    .select("id, name, description, description_source, address, city, state, lat, lng, phone, website, social, opening_hours, fee, fee_text, entry_price, rating, rating_count, wikipedia_url, photo_url, photo_page_url, photo_author, photo_license, confidence, verification_status, last_checked_at, attraction_categories(label)")
+    .select("id, name, description, description_source, address, city, state, lat, lng, phone, website, social, opening_hours, fee, fee_text, entry_price, rating, rating_count, wikipedia_url, photo_url, photo_page_url, photo_author, photo_license, details, confidence, verification_status, last_checked_at, attraction_categories(label)")
     .eq("slug", slug)
     .maybeSingle();
   if (!a) notFound();
@@ -65,17 +66,7 @@ async function Attraction({ params, searchParams }: PageProps<"/atracao/[slug]">
 
       <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-6">
-          {a.photo_url ? (
-            <figure>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={a.photo_url} alt={`Foto de ${a.name}`} className="w-full rounded-lg object-cover" />
-              <figcaption className="mt-1 text-xs text-zinc-500">
-                Foto: {a.photo_author} · {a.photo_license} · <a href={a.photo_page_url ?? "#"} rel="noopener nofollow" target="_blank" className="underline">Wikimedia Commons</a>
-              </figcaption>
-            </figure>
-          ) : (
-            <p className="text-sm text-zinc-500">Sem fotos licenciadas para exibição.</p>
-          )}
+          <PlacePhoto place={a} />
 
           {a.description && (
             <section>
@@ -101,6 +92,8 @@ async function Attraction({ params, searchParams }: PageProps<"/atracao/[slug]">
             </dl>
             <p className="mt-2 text-xs text-zinc-500">Confirme horários e preços com o local antes de ir.</p>
           </section>
+
+          <PlaceDetails details={a.details as Record<string, string> | null} />
 
           <section>
             <h2 className="mb-2 text-lg font-semibold">Contato</h2>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { Thumb } from "@/components/PlaceMedia";
 import { formatBRL } from "@/lib/format";
 
 export const metadata = { title: "Favoritos" };
@@ -18,10 +19,10 @@ async function Favorites() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("favorites")
-    .select("created_at, accommodations(id, slug, name, city, state, accommodation_offers(price, price_basis)), attractions(slug, name, city, state)")
+    .select("created_at, accommodations(id, slug, name, city, state, photo_url, accommodation_offers(price, price_basis)), attractions(slug, name, city, state, photo_url)")
     .order("created_at", { ascending: false });
-  type Acc = { id: string; slug: string; name: string; city: string | null; state: string | null; accommodation_offers: { price: number | null; price_basis: string | null }[] };
-  type Att = { slug: string; name: string; city: string | null; state: string | null };
+  type Acc = { id: string; slug: string; name: string; city: string | null; state: string | null; photo_url: string | null; accommodation_offers: { price: number | null; price_basis: string | null }[] };
+  type Att = { slug: string; name: string; city: string | null; state: string | null; photo_url: string | null };
   const acc = (data ?? []).map((f) => f.accommodations as unknown as Acc | null).filter((a): a is Acc => !!a);
   const att = (data ?? []).map((f) => f.attractions as unknown as Att | null).filter((a): a is Att => !!a);
 
@@ -39,6 +40,7 @@ async function Favorites() {
                 return (
                   <li key={a.id} className="flex items-center gap-2">
                     <input type="checkbox" name="ids" value={a.id} aria-label={`Comparar ${a.name}`} />
+                    <Thumb url={a.photo_url} />
                     <Link href={`/hospedagem/${a.slug}`} className="underline">{a.name}</Link>
                     <span className="text-zinc-500">{[a.city, a.state].filter(Boolean).join(" · ")}{prices.length ? ` · a partir de ${formatBRL(Math.min(...prices))}/diária` : ""}</span>
                   </li>
@@ -53,7 +55,7 @@ async function Favorites() {
         <h2 className="mb-2 font-semibold">Atrações</h2>
         {att.length ? (
           <ul className="flex flex-col gap-1 text-sm">
-            {att.map((a) => <li key={a.slug}><Link href={`/atracao/${a.slug}`} className="underline">{a.name}</Link> <span className="text-zinc-500">{[a.city, a.state].filter(Boolean).join(" · ")}</span></li>)}
+            {att.map((a) => <li key={a.slug} className="flex items-center gap-2"><Thumb url={a.photo_url} /><Link href={`/atracao/${a.slug}`} className="underline">{a.name}</Link> <span className="text-zinc-500">{[a.city, a.state].filter(Boolean).join(" · ")}</span></li>)}
           </ul>
         ) : <p className="text-sm text-zinc-500">Nenhuma.</p>}
       </section>

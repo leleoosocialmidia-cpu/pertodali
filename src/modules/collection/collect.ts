@@ -6,7 +6,8 @@ import { osmAttractions } from "@/integrations/osm/attractions";
 import type { BBox } from "@/integrations/types";
 import { ingestAccommodations } from "@/modules/accommodations/ingest";
 import { ingestAttractions } from "@/modules/attractions/ingest";
-import { enrichAttractions } from "@/modules/attractions/enrich";
+import { enrichPlaces } from "@/modules/media/enrich";
+import { discoverMedia } from "@/modules/media/discover";
 import type { LatLng } from "@/modules/geo/coords";
 import { cellBBox, cellsForCircle } from "./cells";
 
@@ -89,15 +90,21 @@ async function collectCells(cells: string[], kind: Kind, maxCells: number): Prom
       .eq("kind", kind);
   }
 
-  if (kind === "attraction" && enabledIds.has("wikidata")) {
-    // Lotes de 150 até 600 por execução; o restante fica para a próxima coleta.
-    await log(db, "wikidata", { kind: "enriquecimento" }, async () => {
-      let total = 0;
-      for (let n = 150; n === 150 && total < 600; total += n) n = await enrichAttractions(db, 150);
-      return { records: total };
-    }).catch(() => undefined);
-  }
+  await refreshMedia(db, kind);
   return results;
+}
+
+// Fotos e textos livres: busca por posição + nome, depois o enriquecimento pela Wikidata.
+// Lotes de 150 (até 300 descobertas e 450 enriquecimentos por execução); o restante fica para a próxima vez.
+export async function refreshMedia(db: SupabaseClient, kind: Kind) {
+  const { data: wikidata } = await db.from("integrations").select("enabled").eq("id", "wikidata").single();
+  if (!wikidata?.enabled) return; // fonte desligada no painel admin
+  await log(db, "wikidata", { kind, etapa: "fotos e textos" }, async () => {
+    let total = 0;
+    for (let n = 150, i = 0; n === 150 && i < 2; i++) total += n = await discoverMedia(db, kind, 150);
+    for (let n = 150, i = 0; n === 150 && i < 3; i++) total += n = await enrichPlaces(db, kind, 150);
+    return { records: total };
+  }).catch(() => undefined);
 }
 
 // Situação da coleta na área, para avisar o usuário quando os dados ainda estão chegando.

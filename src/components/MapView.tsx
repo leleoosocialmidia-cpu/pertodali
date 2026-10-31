@@ -6,7 +6,7 @@ import type { GeoJSONSource } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { circlePolygon, type LatLng } from "@/modules/geo/coords";
 
-export type MapPoint = LatLng & { id: string; name: string; kind: "accommodation" | "attraction" };
+export type MapPoint = LatLng & { id: string; name: string; kind: "accommodation" | "attraction"; photo_url?: string | null };
 
 type Props = {
   center: LatLng | null;
@@ -33,7 +33,7 @@ function data(center: LatLng | null, radiusKm: number, points: MapPoint[]) {
       type: "FeatureCollection" as const,
       features: points.map((p) => ({
         type: "Feature" as const,
-        properties: { name: p.name, kind: p.kind },
+        properties: { name: p.name, kind: p.kind, photo: p.photo_url ?? "" },
         geometry: { type: "Point" as const, coordinates: [p.lng, p.lat] },
       })),
     },
@@ -77,7 +77,18 @@ export default function MapView({ center, radiusKm, points, onPick }: Props) {
     m.on("click", "points", (e) => {
       const f = e.features?.[0];
       if (!f) return;
-      new maplibregl.Popup({ closeButton: false }).setLngLat(e.lngLat).setText(String(f.properties.name)).addTo(m);
+      // Montado com DOM (nunca HTML) porque nome e URL vêm das fontes externas.
+      const box = document.createElement("div");
+      box.style.maxWidth = "200px";
+      if (f.properties.photo) {
+        const img = document.createElement("img");
+        img.src = String(f.properties.photo);
+        img.alt = "";
+        img.style.cssText = "width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:4px;margin-bottom:4px";
+        box.append(img);
+      }
+      box.append(String(f.properties.name));
+      new maplibregl.Popup({ closeButton: false }).setLngLat(e.lngLat).setDOMContent(box).addTo(m);
     });
     m.on("click", (e) => {
       if (m.getLayer("points") && m.queryRenderedFeatures(e.point, { layers: ["points"] }).length) return;

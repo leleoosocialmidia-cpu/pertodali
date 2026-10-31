@@ -2,14 +2,21 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchCommonsPhotos, fetchEntities, fetchWikipediaExtracts } from "@/integrations/wikidata/wikimedia";
 
-// Completa atrações que têm Wikidata: descrição (Wikipédia > Wikidata > OSM), foto livre com autor/licença e site oficial.
-export async function enrichAttractions(db: SupabaseClient, limit = 150): Promise<number> {
-  const { data: pending, error } = await db
-    .from("attractions")
+export type PlaceKind = "accommodation" | "attraction";
+export const placeTable = (kind: PlaceKind) => (kind === "accommodation" ? "accommodations" : "attractions");
+export const placeColumn = (kind: PlaceKind) => (kind === "accommodation" ? "accommodation_id" : "attraction_id");
+
+// Completa lugares que têm Wikidata: descrição (Wikipédia > Wikidata > OSM), foto livre com autor/licença e site oficial.
+// Cadastros do próprio estabelecimento não são alterados.
+export async function enrichPlaces(db: SupabaseClient, kind: PlaceKind, limit = 150): Promise<number> {
+  let query = db
+    .from(placeTable(kind))
     .select("id, wikidata_id, website, description_source")
     .not("wikidata_id", "is", null)
     .is("enriched_at", null)
     .limit(limit);
+  if (kind === "accommodation") query = query.is("owner_id", null);
+  const { data: pending, error } = await query;
   if (error) throw error;
   if (!pending?.length) return 0;
 
@@ -43,9 +50,9 @@ export async function enrichAttractions(db: SupabaseClient, limit = 150): Promis
       if (e.website && !a.website) update.website = e.website;
     }
 
-    await db.from("attractions").update(update).eq("id", a.id);
+    await db.from(placeTable(kind)).update(update).eq("id", a.id);
     if (sources.length) {
-      await db.from("source_records").upsert(sources.map((s) => ({ ...s, attraction_id: a.id })), { onConflict: "integration_id,external_id", ignoreDuplicates: true });
+      await db.from("source_records").upsert(sources.map((s) => ({ ...s, [placeColumn(kind)]: a.id })), { onConflict: "integration_id,external_id", ignoreDuplicates: true });
     }
   }
   return pending.length;

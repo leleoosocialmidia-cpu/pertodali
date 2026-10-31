@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { formatBRL, formatDateTime } from "@/lib/format";
 import { confidenceLabel, VERIFICATION_LABELS } from "@/lib/verification";
+import { Thumb } from "@/components/PlaceMedia";
 import { SaveComparison } from "./SaveComparison";
 
 export const metadata = { title: "Comparar hospedagens" };
@@ -28,7 +29,7 @@ async function Compare({ searchParams }: Pick<PageProps<"/comparar">, "searchPar
   const supabase = await createClient();
   const { data } = await supabase
     .from("accommodations")
-    .select("id, slug, name, city, state, rating, rating_count, max_guests, confidence, verification_status, last_checked_at, accommodation_types(label), accommodation_amenities(amenities(id, label)), accommodation_offers(price, price_basis, conditions, verification_status, last_checked_at, integrations(name))")
+    .select("id, slug, name, city, state, photo_url, rating, rating_count, max_guests, confidence, verification_status, last_checked_at, accommodation_types(label), accommodation_amenities(amenities(id, label)), accommodation_offers(price, price_basis, conditions, verification_status, last_checked_at, integrations(name))")
     .in("id", parsed.data);
   const rows = parsed.data.map((id) => data?.find((d) => d.id === id)).filter((r) => !!r);
   if (rows.length < 2) return <p>Hospedagens não encontradas.</p>;
@@ -43,7 +44,7 @@ async function Compare({ searchParams }: Pick<PageProps<"/comparar">, "searchPar
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead>
-            <tr><th className={cell}></th>{rows.map((r) => <th key={r.id} className={cell}><Link href={`/hospedagem/${r.slug}`} className="underline">{r.name}</Link></th>)}</tr>
+            <tr><th className={cell}></th>{rows.map((r) => <th key={r.id} className={cell}><div className="flex flex-col gap-1"><Thumb url={r.photo_url} size={64} /><Link href={`/hospedagem/${r.slug}`} className="underline">{r.name}</Link></div></th>)}</tr>
           </thead>
           <tbody>
             <tr><th className={cell}>Tipo</th>{rows.map((r) => <td key={r.id} className={cell}>{(r.accommodation_types as unknown as { label: string } | null)?.label}</td>)}</tr>

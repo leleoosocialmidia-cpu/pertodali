@@ -4,6 +4,7 @@ import { formatDistance, openingHoursPtBr } from "@/modules/geo/coords";
 import { buildItinerary, itineraryParams } from "@/modules/itinerary/build";
 import { SaveItinerary } from "./SaveItinerary";
 import { RouteMap } from "./RouteMap";
+import { Thumb } from "@/components/PlaceMedia";
 import { ShareButton } from "./ShareButton";
 
 export const metadata = { title: "Roteiro" };
@@ -68,13 +69,16 @@ async function Itinerary({ searchParams }: Pick<PageProps<"/roteiro">, "searchPa
               ) : (
                 <ol className="mt-2 flex flex-col gap-3 border-l-2 border-emerald-700 pl-4">
                   {d.stops.map((s) => (
-                    <li key={s.place.id} className="text-sm">
+                    <li key={s.place.id} className="flex gap-3 text-sm">
+                      <Thumb url={s.place.photo_url} size={64} />
+                      <div className="min-w-0">
                       <p className="text-zinc-500">{s.arrive}–{s.leave} · {s.travelMin} min de deslocamento ({s.travelKm.toLocaleString("pt-BR")} km)</p>
                       <Link href={`/atracao/${s.place.slug}`} className="font-medium hover:underline">{s.place.name}</Link>{" "}
                       <span className="text-zinc-500">· {label.get(s.place.category)} · ~{s.visitMin} min</span>
                       {details.get(s.place.id) && <p className="text-zinc-500">Horário informado: {openingHoursPtBr(details.get(s.place.id)!)} (confirme)</p>}
                       {s.place.fee && <p className="text-zinc-500">Entrada {s.place.fee === "gratuito" ? "gratuita" : "paga"} (não verificado)</p>}
                       <Link href={without(s.place.slug)} className="block text-xs text-red-700 underline dark:text-red-400">remover do roteiro</Link>
+                      </div>
                     </li>
                   ))}
                   <li className="text-sm text-zinc-500">Volta ao ponto de partida: {formatDistance(d.returnKm * 1000)}</li>

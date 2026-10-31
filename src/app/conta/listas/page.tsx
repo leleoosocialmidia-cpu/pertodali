@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { Thumb } from "@/components/PlaceMedia";
 import { deleteList, removeListItem } from "@/modules/users/actions";
 
 export const metadata = { title: "Listas de viagem" };
@@ -18,11 +19,12 @@ async function Lists() {
   const supabase = await createClient();
   const { data: lists } = await supabase
     .from("travel_lists")
-    .select("id, name, travel_list_items(id, accommodations(slug, name), attractions(slug, name))")
+    .select("id, name, travel_list_items(id, accommodations(slug, name, photo_url), attractions(slug, name, photo_url))")
     .order("created_at");
   if (!lists?.length) return <p className="text-sm text-zinc-500">Nenhuma lista. Crie uma pelo botão &quot;Adicionar a uma lista&quot; nas páginas de hospedagens e atrações.</p>;
 
-  type Item = { id: number; accommodations: { slug: string; name: string } | null; attractions: { slug: string; name: string } | null };
+  type Place = { slug: string; name: string; photo_url: string | null };
+  type Item = { id: number; accommodations: Place | null; attractions: Place | null };
   return (
     <ul className="flex flex-col gap-6">
       {lists.map((l) => (
@@ -36,6 +38,7 @@ async function Lists() {
               const target = i.accommodations ? { ...i.accommodations, base: "/hospedagem" } : { ...i.attractions!, base: "/atracao" };
               return (
                 <li key={i.id} className="flex items-center gap-2">
+                  <Thumb url={target.photo_url} />
                   <Link href={`${target.base}/${target.slug}`} className="underline">{target.name}</Link>
                   <span className="text-zinc-500">{i.accommodations ? "hospedagem" : "atração"}</span>
                   <form action={removeListItem}><input type="hidden" name="item_id" value={i.id} /><button className="text-xs text-red-700 underline dark:text-red-400">remover</button></form>

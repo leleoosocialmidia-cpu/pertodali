@@ -295,12 +295,19 @@ function ResultItem({ item, center, card, href }: { item: NearbyItem; center: La
   }
 
   return (
-    <li className={`flex flex-col gap-0.5 ${card ? "rounded-lg border border-zinc-200 p-3 dark:border-zinc-800" : "py-2"}`}>
-      {card && item.photo_url && (
-        // Foto do Wikimedia Commons com licença livre; autor e licença na página da atração.
+    <li className={card ? "flex flex-col rounded-lg border border-zinc-200 p-3 dark:border-zinc-800" : "flex gap-3 py-2"}>
+      {card && (item.photo_url ? (
+        // Foto livre do Wikimedia Commons; autor e licença na página do lugar.
         // eslint-disable-next-line @next/next/no-img-element
         <img src={item.photo_url} alt="" loading="lazy" className="mb-2 aspect-video w-full rounded-md object-cover" />
+      ) : (
+        <div className="mb-2 flex aspect-video w-full items-center justify-center rounded-md bg-zinc-100 text-xs text-zinc-500 dark:bg-zinc-900">Sem foto livre disponível</div>
+      ))}
+      {!card && item.photo_url && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={item.photo_url} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-md object-cover" />
       )}
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
       <div className="flex justify-between gap-2">
         <Link href={href} className="font-medium hover:underline">{item.name}</Link>
         <span className="shrink-0 text-sm text-zinc-600 dark:text-zinc-400">{formatDistance(item.distance_m)}</span>
@@ -318,6 +325,7 @@ function ResultItem({ item, center, card, href }: { item: NearbyItem; center: La
           {loading ? "Calculando…" : "Ver distância por estrada"}
         </button>
       )}
+      </div>
     </li>
   );
 }

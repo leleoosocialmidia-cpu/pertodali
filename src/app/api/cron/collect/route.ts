@@ -1,12 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { parseCoordinates } from "@/modules/geo/coords";
-import { collectRegion, collectStale, type Kind, type CollectResult } from "@/modules/collection/collect";
+import { collectRegion, collectStale, refreshMedia, type Kind, type CollectResult } from "@/modules/collection/collect";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Coletas e coletor podem levar minutos (Overpass + Wikidata); limite do plano Hobby da Vercel.
 export const maxDuration = 300;
 
-// GET /api/cron/collect                       → tarefa diária: retenção de dados + recoleta das áreas mais antigas
+// GET /api/cron/collect                       → tarefa diária: retenção de dados + recoleta das áreas mais antigas + fotos e textos
 // GET /api/cron/collect?at=lat,lng&r=25&cells=4&tipo=hospedagens|atracoes|todos → coleta manual de uma região
 // Protegida por CRON_SECRET (cabeçalho Authorization: Bearer <segredo>, enviado pelo Vercel Cron).
 export async function GET(request: NextRequest) {
@@ -27,6 +27,7 @@ export async function GET(request: NextRequest) {
     if (error) console.error("retenção falhou", error);
     const results: CollectResult[] = [];
     for (const kind of kinds) results.push(...(await collectStale(kind, cells).catch((e) => (console.error(e), []))));
+    for (const kind of kinds) await refreshMedia(createAdminClient(), kind);
     return NextResponse.json({ retention, results });
   }
 
