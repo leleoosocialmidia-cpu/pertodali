@@ -1,6 +1,7 @@
 "use client";
 
-import { ActionForm, btn, field } from "@/components/user/ActionForm";
+import { ActionForm } from "@/components/user/ActionForm";
+import { btnPrimary, field } from "@/lib/ui";
 import { deleteAccount, updateProfile } from "@/modules/users/actions";
 import { RADIUS_OPTIONS_KM } from "@/modules/geo/coords";
 
@@ -31,7 +32,7 @@ export function ProfileForm(p: { name: string; raio: number; tipos: string[]; co
               {p.amenities.map((a) => <label key={a.id} className="flex items-center gap-1.5"><input type="checkbox" name="comodidades" value={a.id} defaultChecked={p.comodidades.includes(a.id)} /> {a.label}</label>)}
             </div>
           </fieldset>
-          <button disabled={pending} className={`${btn} self-start`}>Salvar</button>
+          <button disabled={pending} className={`${btnPrimary} self-start`}>Salvar</button>
         </>
       )}
     </ActionForm>

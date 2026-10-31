@@ -8,7 +8,7 @@ import { useState, useTransition } from "react";
 import { formatDistance, MAX_RADIUS_KM, RADIUS_OPTIONS_KM, type LatLng } from "@/modules/geo/coords";
 import { SORT_LABELS, SORTS } from "@/modules/accommodations/sort";
 import { formatBRL } from "@/lib/format";
-import { btnPrimary, field } from "@/components/user/ActionForm";
+import { btnPrimary, field } from "@/lib/ui";
 import type { MapPoint } from "@/components/MapView";
 import type { ExploreParams } from "./page";
 
@@ -157,7 +157,7 @@ export function Explorer({ params, options, center, accommodations, attractions,
           <nav aria-label="Modo de exibição" className="flex self-start rounded-xl bg-zinc-100 p-1 text-sm dark:bg-zinc-900">
             {(["lista", "cards", "mapa"] as const).map((v) => (
               <button key={v} onClick={() => navigate({ vista: v })} aria-pressed={view === v}
-                className={`rounded-lg px-4 py-1.5 font-medium ${view === v ? "bg-white text-foreground shadow-sm dark:bg-zinc-700" : "text-zinc-600 hover:text-foreground dark:text-zinc-400"}`}>
+                className={`rounded-lg px-4 py-1.5 font-medium ${view === v ? "bg-emerald-700 text-white shadow-sm" : "text-zinc-600 hover:text-foreground dark:text-zinc-400"}`}>
                 {{ lista: "Lista", cards: "Cards", mapa: "Mapa" }[v]}
               </button>
             ))}
@@ -331,7 +331,7 @@ function ResultItem({ item, center, card, href }: { item: NearbyItem; center: La
         {[item.typeLabel, item.city, item.state].filter(Boolean).join(" · ")}
         {item.moderation === "pendente" && <span className="ml-2 rounded bg-amber-100 px-1.5 text-xs text-amber-900">Em análise</span>}
       </span>
-      {item.min_price != null && <span className="text-sm">a partir de <strong>{formatBRL(item.min_price)}</strong> por diária</span>}
+      {item.min_price != null && <span className="text-sm">a partir de <strong className="text-amber-700 dark:text-amber-400">{formatBRL(item.min_price)}</strong> por diária</span>}
       {item.fee && <span className="text-sm">Entrada {item.fee === "gratuito" ? "gratuita" : "paga"} <span className="text-zinc-500">(não verificado)</span></span>}
       {road ? (
         <span className="text-sm">{road}</span>

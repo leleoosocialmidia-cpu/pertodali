@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ActionForm, btn, field } from "./ActionForm";
+import { ActionForm } from "./ActionForm";
+import { btn, field } from "@/lib/ui";
 import { addToList, saveReview, setAlert, toggleFavorite } from "@/modules/users/actions";
 
 type Props = {

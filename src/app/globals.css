@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Tema claro é o padrão; o escuro só com a classe .dark no <html> (escolha do visitante, guardada no navegador). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Identidade "mata e terra" (direção proposta com o Gemini, revisada para contraste WCAG AA).
    As escalas zinc/emerald do Tailwind são redefinidas: todas as telas adotam os tons novos sem reescrever classes.
    zinc = neutros quentes (areia → rocha); emerald = verde-mata (primária); amber = terracota (acento cirúrgico). */
@@ -41,17 +44,17 @@
 :root {
   --background: #fcfbf9;
   --foreground: #1c1a17;
+  --heading: var(--color-emerald-950);
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #12110f;
-    --foreground: #ece8e1;
-    /* Texto auxiliar legível sobre fundo escuro (≥ 4.5:1). */
-    --color-zinc-500: #958d81;
-    color-scheme: dark;
-  }
+.dark {
+  --background: #12110f;
+  --foreground: #ece8e1;
+  --heading: #e6f0e8;
+  /* Texto auxiliar legível sobre fundo escuro (≥ 4.5:1). */
+  --color-zinc-500: #958d81;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -68,6 +71,7 @@
   }
   h1, h2 {
     font-family: var(--font-display);
+    color: var(--heading);
     letter-spacing: -0.015em;
     text-wrap: balance;
   }
@@ -77,6 +81,9 @@
     outline: 2px solid var(--color-emerald-600);
     outline-offset: 2px;
     border-radius: 0.375rem;
+  }
+  input[type="checkbox"], input[type="radio"] {
+    accent-color: var(--color-emerald-700);
   }
   ::selection {
     background: var(--color-emerald-200);

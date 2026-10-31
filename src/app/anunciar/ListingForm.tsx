@@ -43,7 +43,7 @@ export function ListingForm({ types, amenities }: { types: Option[]; amenities: 
         <Field label="Condições do preço" name="conditions" maxLength={500} placeholder="Ex.: casal, baixa temporada, café incluso" />
       </div>
       {state.error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">{state.error}</p>}
-      <button type="submit" disabled={pending} className="rounded-md bg-emerald-700 px-4 py-2.5 font-medium text-white hover:bg-emerald-800 disabled:opacity-60">
+      <button type="submit" disabled={pending} className="rounded-xl bg-amber-700 px-4 py-2.5 font-semibold text-white hover:bg-amber-800 disabled:opacity-60">
         {pending ? "Enviando…" : "Enviar para análise"}
       </button>
     </form>

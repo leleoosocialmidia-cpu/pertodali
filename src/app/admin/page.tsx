@@ -35,7 +35,7 @@ async function Overview() {
         {CARDS.map(([k, label]) => (
           <div key={k} className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
             <dt className="text-xs text-zinc-500">{label}</dt>
-            <dd className="text-2xl font-semibold">{s[k] == null ? "—" : Number(s[k]).toLocaleString("pt-BR")}</dd>
+            <dd className="font-display text-3xl font-semibold text-emerald-900 dark:text-emerald-200">{s[k] == null ? "—" : Number(s[k]).toLocaleString("pt-BR")}</dd>
           </div>
         ))}
       </dl>

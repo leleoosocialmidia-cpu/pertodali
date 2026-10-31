@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { card } from "@/lib/ui";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -36,8 +37,8 @@ async function Account() {
 
   return (
     <>
-      <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">Perfil e preferências</h2>
+      <section className={`${card} flex flex-col gap-4`}>
+        <h2 className="text-2xl">Perfil e preferências</h2>
         <p className="text-sm text-zinc-500">E-mail: {user.email}</p>
         <ProfileForm
           name={profile?.display_name ?? ""} raio={prefs.raio ?? DEFAULT_RADIUS_KM} tipos={prefs.tipos ?? []} comodidades={prefs.comodidades ?? []}
@@ -45,8 +46,8 @@ async function Account() {
         />
       </section>
 
-      <section>
-        <h2 className="mb-2 font-semibold">Meus estabelecimentos</h2>
+      <section className={card}>
+        <h2 className="mb-3 text-2xl">Meus estabelecimentos</h2>
         {listings?.length ? (
           <ul className="flex flex-col gap-1 text-sm">
             {listings.map((l) => (
@@ -62,8 +63,8 @@ async function Account() {
         <Link href="/anunciar" className="mt-2 inline-block text-sm text-emerald-700 underline dark:text-emerald-400">Cadastrar estabelecimento</Link>
       </section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="font-semibold">Privacidade (LGPD)</h2>
+      <section className={`${card} flex flex-col gap-4`}>
+        <h2 className="text-2xl">Privacidade (LGPD)</h2>
         <a href="/conta/exportar" className="text-sm text-emerald-700 underline dark:text-emerald-400">Baixar todos os meus dados (JSON)</a>
         <DeleteAccountForm />
       </section>

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth/user";
+import { ThemeToggle } from "./ThemeToggle";
 
-const navLink = "rounded-xl px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-900/5 hover:text-foreground dark:text-zinc-300 dark:hover:bg-white/10 sm:px-4";
+const navLink = "rounded-xl px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-emerald-50 hover:text-emerald-800 dark:text-zinc-300 dark:hover:bg-white/10 sm:px-4";
 
 // Fixo no topo com fundo translúcido: a navegação fica à mão sem cobrir o conteúdo.
 export function Header() {
@@ -15,6 +16,7 @@ export function Header() {
         <div className="flex items-center gap-1 sm:gap-2">
           <Link href="/explorar" className={navLink}>Explorar</Link>
           <Link href="/assistente" className={navLink}>Assistente</Link>
+          <ThemeToggle />
           <span className="mx-1 hidden h-6 w-px bg-zinc-200 dark:bg-zinc-800 sm:block" aria-hidden="true" />
           <Suspense fallback={<span className="h-10 w-20 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-800" />}>
             <UserMenu />
@@ -35,7 +37,7 @@ async function UserMenu() {
       </Link>
     </>
   ) : (
-    <Link href="/entrar" className="rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-800 hover:shadow-md">
+    <Link href="/entrar" className="rounded-xl bg-amber-700 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-amber-800 hover:shadow-md">
       Entrar
     </Link>
   );

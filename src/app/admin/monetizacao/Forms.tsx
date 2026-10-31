@@ -1,6 +1,7 @@
 "use client";
 
-import { ActionForm, btn, field } from "@/components/user/ActionForm";
+import { ActionForm } from "@/components/user/ActionForm";
+import { btn, field } from "@/lib/ui";
 import { createSponsorship, setLinkTemplate } from "@/modules/admin/actions";
 
 export function TemplateForm({ id, template }: { id: string; template: string | null }) {

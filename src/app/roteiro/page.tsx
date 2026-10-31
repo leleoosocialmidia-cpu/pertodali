@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { card } from "@/lib/ui";
 import { Suspense } from "react";
 import { formatDistance, openingHoursPtBr } from "@/modules/geo/coords";
 import { buildItinerary, itineraryParams } from "@/modules/itinerary/build";
@@ -62,17 +63,17 @@ async function Itinerary({ searchParams }: Pick<PageProps<"/roteiro">, "searchPa
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <ol className="flex flex-col gap-6">
           {plan.days.map((d) => (
-            <li key={d.day}>
-              <h2 className="text-lg font-semibold">Dia {d.day} <span className="text-sm font-normal text-zinc-500">· ~{d.totalKm.toLocaleString("pt-BR")} km no total</span></h2>
+            <li key={d.day} className={card}>
+              <h2 className="text-2xl">Dia {d.day} <span className="text-sm font-normal text-zinc-500">· ~{d.totalKm.toLocaleString("pt-BR")} km no total</span></h2>
               {d.stops.length === 0 ? (
                 <p className="text-sm text-zinc-500">Dia livre (sem mais atrações compatíveis por perto).</p>
               ) : (
-                <ol className="mt-2 flex flex-col gap-3 border-l-2 border-emerald-700 pl-4">
+                <ol className="mt-4 flex flex-col gap-4 border-l-2 border-emerald-700 pl-5">
                   {d.stops.map((s) => (
                     <li key={s.place.id} className="flex gap-3 text-sm">
                       <Thumb url={s.place.photo_url} size={64} />
                       <div className="min-w-0">
-                      <p className="text-zinc-500">{s.arrive}–{s.leave} · {s.travelMin} min de deslocamento ({s.travelKm.toLocaleString("pt-BR")} km)</p>
+                      <p className="text-zinc-500"><span className="font-semibold text-emerald-800 dark:text-emerald-300">{s.arrive}–{s.leave}</span> · {s.travelMin} min de deslocamento ({s.travelKm.toLocaleString("pt-BR")} km)</p>
                       <Link href={`/atracao/${s.place.slug}`} className="font-medium hover:underline">{s.place.name}</Link>{" "}
                       <span className="text-zinc-500">· {label.get(s.place.category)} · ~{s.visitMin} min</span>
                       {details.get(s.place.id) && <p className="text-zinc-500">Horário informado: {openingHoursPtBr(details.get(s.place.id)!)} (confirme)</p>}

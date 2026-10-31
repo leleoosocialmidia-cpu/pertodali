@@ -16,7 +16,7 @@ export default function Page() {
           Cadastre seu estabelecimento com endereço, contato, comodidades e o seu preço. Depois da aprovação, ele aparece nas buscas
           como <strong>informação do próprio estabelecimento</strong>, a fonte de preço mais confiável que exibimos.
         </p>
-        <Link href="/anunciar" className="self-start rounded-md bg-emerald-700 px-4 py-2 font-medium text-white hover:bg-emerald-800">Cadastrar gratuitamente</Link>
+        <Link href="/anunciar" className="self-start rounded-xl bg-amber-700 px-4 py-2 font-semibold text-white hover:bg-amber-800">Cadastrar gratuitamente</Link>
       </section>
 
       <section className="flex flex-col gap-2">

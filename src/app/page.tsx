@@ -39,7 +39,7 @@ export default function Home() {
             <label htmlFor="busca" className="sr-only">Cidade, endereço ou coordenadas</label>
             <input id="busca" name="q" required minLength={2} maxLength={200} placeholder="Para onde você vai? Ex.: Ilhabela, SP"
               className="min-w-0 flex-1 rounded-xl bg-transparent px-4 py-3 text-base placeholder:text-zinc-500 focus:outline-none" />
-            <button className="rounded-xl bg-emerald-700 px-6 py-3 font-semibold text-white shadow-sm hover:bg-emerald-800 hover:shadow-md">Explorar</button>
+            <button className="rounded-xl bg-amber-700 px-6 py-3 font-semibold text-white shadow-sm hover:bg-amber-800 hover:shadow-md">Explorar</button>
           </Form>
 
           <div className="flex flex-col gap-3">
@@ -58,13 +58,13 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="border-y border-zinc-200/70 bg-white/60 dark:border-zinc-800/70 dark:bg-zinc-900/40">
+      <section className="bg-emerald-900 text-emerald-50 dark:bg-emerald-950">
         <ul className="mx-auto grid max-w-6xl gap-10 px-6 py-16 md:grid-cols-3 md:gap-8">
           {PILARES.map((p, i) => (
             <li key={p.titulo} className="flex flex-col gap-3">
-              <span className="font-display text-sm font-semibold text-amber-700 dark:text-amber-400">0{i + 1}</span>
-              <h2 className="text-2xl">{p.titulo}</h2>
-              <p className="leading-relaxed text-zinc-600 dark:text-zinc-400">{p.texto}</p>
+              <span className="font-display text-sm font-semibold text-amber-300">0{i + 1}</span>
+              <h2 className="text-2xl text-white">{p.titulo}</h2>
+              <p className="leading-relaxed text-emerald-100/85">{p.texto}</p>
             </li>
           ))}
         </ul>
@@ -78,7 +78,7 @@ export default function Home() {
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Link href="/anunciar" className="rounded-xl bg-emerald-700 px-5 py-3 font-semibold text-white shadow-sm hover:bg-emerald-800 hover:shadow-md">Cadastrar grátis</Link>
+          <Link href="/anunciar" className="rounded-xl bg-amber-700 px-5 py-3 font-semibold text-white shadow-sm hover:bg-amber-800 hover:shadow-md">Cadastrar grátis</Link>
           <Link href="/para-estabelecimentos" className="rounded-xl border border-zinc-300 px-5 py-3 font-semibold hover:border-zinc-400 hover:bg-white dark:border-zinc-700 dark:hover:bg-zinc-900">Saiba mais</Link>
         </div>
       </section>

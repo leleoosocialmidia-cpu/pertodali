@@ -1,6 +1,7 @@
 "use client";
 
-import { ActionForm, btn, field } from "@/components/user/ActionForm";
+import { ActionForm } from "@/components/user/ActionForm";
+import { btn, field } from "@/lib/ui";
 import { saveComparison } from "@/modules/users/actions";
 
 export function SaveComparison({ ids }: { ids: string[] }) {

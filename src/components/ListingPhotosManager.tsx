@@ -3,7 +3,7 @@
 import { useActionState, useRef, useState, startTransition } from "react";
 import { removeListingPhoto, uploadListingPhoto } from "@/modules/accommodations/photo-actions";
 import { MAX_PHOTOS } from "@/modules/accommodations/photos";
-import { btn } from "@/components/user/ActionForm";
+import { btn } from "@/lib/ui";
 
 type Photo = { id: string; url: string };
 

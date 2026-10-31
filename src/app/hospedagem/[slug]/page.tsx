@@ -182,7 +182,7 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
             {best ? (
               <>
                 <p className="text-sm text-zinc-500">A partir de</p>
-                <p className="font-display text-3xl font-semibold">{formatBRL(Number(best.price))} <span className="font-sans text-sm font-normal text-zinc-500">{BASIS[best.price_basis ?? ""]}</span></p>
+                <p className="font-display text-3xl font-semibold text-amber-700 dark:text-amber-400">{formatBRL(Number(best.price))} <span className="font-sans text-sm font-normal text-zinc-500">{BASIS[best.price_basis ?? ""]}</span></p>
                 <p className="mt-1 text-xs text-zinc-500">{(best.integrations as unknown as { name: string }).name} · {formatDateTime(best.last_checked_at)}</p>
                 <a href="#precos" className="mt-3 inline-block text-sm font-medium text-emerald-700 underline dark:text-emerald-400">Ver todos os preços</a>
               </>
@@ -190,7 +190,7 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
               <p className="text-sm text-zinc-500">Nenhum preço informado por fonte autorizada. Consulte direto com o estabelecimento.</p>
             )}
             <div className="mt-4 flex flex-col gap-2">
-              {a.phone && <a href={`tel:${a.phone.replace(/[^\d+]/g, "")}`} className="rounded-xl bg-emerald-700 px-4 py-2.5 text-center text-sm font-semibold text-white shadow-sm hover:bg-emerald-800 hover:shadow-md">Ligar · {a.phone}</a>}
+              {a.phone && <a href={`tel:${a.phone.replace(/[^\d+]/g, "")}`} className="rounded-xl bg-amber-700 px-4 py-2.5 text-center text-sm font-semibold text-white shadow-sm hover:bg-amber-800 hover:shadow-md">Ligar · {a.phone}</a>}
               {a.website && <a href={a.website} rel="noopener nofollow" target="_blank" className="rounded-xl border border-zinc-300 px-4 py-2.5 text-center text-sm font-semibold hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Site oficial</a>}
               {Object.entries(social).map(([k, v]) => (
                 <a key={k} href={v.startsWith("http") ? v : `https://${k}.com/${v.replace(/^@/, "")}`} rel="noopener nofollow" target="_blank" className="text-center text-sm capitalize text-zinc-600 underline dark:text-zinc-400">{k}</a>

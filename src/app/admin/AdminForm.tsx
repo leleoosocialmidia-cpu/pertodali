@@ -1,6 +1,7 @@
 "use client";
 
-import { ActionForm, btn, field } from "@/components/user/ActionForm";
+import { ActionForm } from "@/components/user/ActionForm";
+import { btn, field } from "@/lib/ui";
 import type { ActionState } from "@/modules/users/actions";
 
 // Botão de ação do painel com campos ocultos; "reason" pede um motivo antes de confirmar.

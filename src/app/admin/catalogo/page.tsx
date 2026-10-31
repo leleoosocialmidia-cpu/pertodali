@@ -2,7 +2,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
 import { z } from "zod";
-import { field, btn } from "@/components/user/ActionForm";
+import { field, btn } from "@/lib/ui";
 import { formatBRL, formatDateTime } from "@/lib/format";
 import { VERIFICATION_LABELS } from "@/lib/verification";
 import { requireAdmin } from "@/modules/admin/guard";

@@ -15,23 +15,27 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${jakarta.variable} ${fraunces.variable} h-full antialiased`}>
+    <html lang="pt-BR" className={`${jakarta.variable} ${fraunces.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        {/* Aplica o tema escolhido antes da primeira pintura (sem piscar claro → escuro). */}
+        <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('tema')==='escuro')document.documentElement.classList.add('dark')}catch(e){}" }} />
+      </head>
       <body className="flex min-h-full flex-col">
         <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow-lg">
           Pular para o conteúdo
         </a>
         <Header />
         <div id="conteudo" className="flex flex-1 flex-col">{children}</div>
-        <footer className="mt-16 border-t border-zinc-200/70 dark:border-zinc-800/70">
-          <div className="mx-auto flex max-w-6xl flex-col gap-3 px-6 py-10 text-sm text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
+        <footer className="mt-16 bg-emerald-950 text-emerald-100/80">
+          <div className="mx-auto flex max-w-6xl flex-col gap-3 px-6 py-10 text-sm sm:flex-row sm:items-center sm:justify-between">
             <p>
-              <span className="font-display text-base font-semibold text-emerald-700 dark:text-emerald-400">PertoDali</span>
+              <span className="font-display text-base font-semibold text-white">PertoDali</span>
               <span className="ml-2">versão de testes</span>
             </p>
             <nav aria-label="Rodapé" className="flex flex-wrap gap-x-5 gap-y-2">
-              <Link href="/para-estabelecimentos" className="hover:text-foreground">Para estabelecimentos</Link>
-              <Link href="/privacidade" className="hover:text-foreground">Privacidade</Link>
-              <a href="https://www.openstreetmap.org/copyright" className="hover:text-foreground">Mapa © colaboradores do OpenStreetMap</a>
+              <Link href="/para-estabelecimentos" className="hover:text-white hover:underline">Para estabelecimentos</Link>
+              <Link href="/privacidade" className="hover:text-white hover:underline">Privacidade</Link>
+              <a href="https://www.openstreetmap.org/copyright" className="hover:text-white hover:underline">Mapa © colaboradores do OpenStreetMap</a>
             </nav>
           </div>
         </footer>
