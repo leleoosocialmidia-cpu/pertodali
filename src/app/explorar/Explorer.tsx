@@ -67,6 +67,7 @@ export function Explorer({ params, options, center, accommodations, attractions,
   function navigate(changes: Record<string, string>) {
     const next = new URLSearchParams(window.location.search);
     for (const [k, v] of Object.entries(changes)) next.set(k, v);
+    next.delete("q"); // busca da home já resolvida
     setChoices([]);
     setMessage(null);
     startTransition(() => router.push(`/explorar?${next}`, { scroll: false }));
