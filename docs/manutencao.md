@@ -83,3 +83,7 @@ Para mudar um prazo, crie uma migration nova com `create or replace function pub
 3. Revise juridicamente os termos de uso e a política de privacidade (hoje são rascunho).
 4. Cadastre o modelo de link do programa de afiliados em Admin → Monetização.
 5. Considere o Supabase Pro (backups diários e sem pausa).
+
+## Reivindicação de cadastro
+
+Pedidos pendentes ficam em `/admin/reivindicacoes` (o total aparece na visão geral do painel; não há aviso por e-mail na fase de testes). Confirme o vínculo pelo telefone ou site públicos do lugar antes de aprovar. Depois de aprovado, o responsável edita fotos e informações sem nova análise; para tirar do ar, use Despublicar em `/admin/catalogo`.

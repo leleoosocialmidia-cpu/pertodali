@@ -15,7 +15,7 @@ export default function Page() {
 
 const CARDS: [string, string][] = [
   ["users", "Usuários"], ["users_7d", "Novos usuários (7 dias)"], ["admins", "Administradores"],
-  ["accommodations", "Hospedagens publicadas"], ["pending_listings", "Cadastros pendentes"], ["attractions", "Atrações"],
+  ["accommodations", "Hospedagens publicadas"], ["pending_listings", "Cadastros pendentes"], ["pending_claims", "Reivindicações pendentes"], ["attractions", "Atrações"],
   ["pending_duplicates", "Duplicidades a revisar"], ["reviews", "Avaliações"], ["reviews_7d", "Avaliações (7 dias)"],
   ["favorites", "Favoritos"], ["itineraries", "Roteiros salvos"], ["alerts", "Alertas ativos"],
   ["searches_7d", "Pesquisas de usuários logados (7 dias)"], ["collections_7d", "Coletas (7 dias)"],
@@ -24,11 +24,12 @@ const CARDS: [string, string][] = [
 
 async function Overview() {
   const { db } = await requireAdmin();
-  const [{ data: stats }, { data: audit }] = await Promise.all([
+  const [{ data: stats }, { data: audit }, { count: pendingClaims }] = await Promise.all([
     db.rpc("admin_overview"),
     db.from("admin_audit").select("id, action, target, details, created_at, profiles(display_name)").order("created_at", { ascending: false }).limit(20),
+    db.from("listing_claims").select("id", { count: "exact", head: true }).eq("status", "pendente"),
   ]);
-  const s = (stats ?? {}) as Record<string, number | null>;
+  const s = { ...(stats as Record<string, number | null> | null), pending_claims: pendingClaims } as Record<string, number | null>;
   return (
     <>
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">

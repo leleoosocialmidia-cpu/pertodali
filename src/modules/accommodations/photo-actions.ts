@@ -4,22 +4,12 @@ import { randomUUID } from "node:crypto";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getCurrentUser } from "@/lib/auth/user";
-import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ActionState } from "@/modules/users/actions";
+import { authorizeOwner } from "./owner-auth";
 import { imageType, MAX_PHOTOS, MAX_PHOTO_BYTES } from "./photos";
 
 const BUCKET = "listing-photos";
-
-// Dono do cadastro (ou admin). A leitura passa pelo RLS com a sessão do usuário; a gravação usa a service role.
-async function authorize(accommodationId: string) {
-  const user = await getCurrentUser();
-  if (!user) return null;
-  if (user.role === "admin") return user;
-  const { data } = await (await createClient()).from("accommodations").select("id").eq("id", accommodationId).eq("owner_id", user.id).maybeSingle();
-  return data ? user : null;
-}
 
 // A primeira foto do estabelecimento vira a capa exibida ao lado do nome em todo o site.
 async function syncCover(db: SupabaseClient, accommodationId: string) {
@@ -37,7 +27,7 @@ export async function uploadListingPhoto(_: ActionState, form: FormData): Promis
   if (!id.success || !(file instanceof File) || !file.size) return { error: "Escolha uma foto." };
   if (form.get("rights") !== "on") return { error: "Confirme que você tem o direito de usar esta foto." };
   if (file.size > MAX_PHOTO_BYTES) return { error: "Foto grande demais (máximo 3 MB)." };
-  const user = await authorize(id.data);
+  const user = await authorizeOwner(id.data);
   if (!user) return { error: "Só o responsável pelo cadastro pode enviar fotos." };
 
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -74,7 +64,7 @@ export async function removeListingPhoto(_: ActionState, form: FormData): Promis
   const db = createAdminClient();
   const { data: photo } = await db.from("accommodation_photos").select("accommodation_id, storage_path").eq("id", photoId.data).maybeSingle();
   if (!photo) return { error: "Foto não encontrada." };
-  const user = await authorize(photo.accommodation_id);
+  const user = await authorizeOwner(photo.accommodation_id);
   if (!user) return { error: "Sem permissão para remover esta foto." };
 
   const { error } = await db.from("accommodation_photos").delete().eq("id", photoId.data);

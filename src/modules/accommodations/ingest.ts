@@ -15,12 +15,13 @@ export async function ingestAccommodations(db: SupabaseClient, records: Normaliz
   for (const r of records) {
     const { data: known } = await db
       .from("source_records")
-      .select("id, accommodation_id")
+      .select("id, accommodation_id, accommodations(owner_id)")
       .eq("integration_id", r.integrationId)
       .eq("external_id", r.externalId)
       .maybeSingle();
 
     let accommodationId: string;
+    const owned = !!(known?.accommodations as unknown as { owner_id: string | null } | null)?.owner_id;
 
     if (known?.accommodation_id) {
       accommodationId = known.accommodation_id;
@@ -85,7 +86,8 @@ export async function ingestAccommodations(db: SupabaseClient, records: Normaliz
       if (srcError) throw srcError;
     }
 
-    if (r.amenities.length) {
+    // O responsável decide as comodidades: uma removida por ele não volta pela fonte coletiva.
+    if (r.amenities.length && !owned) {
       await db
         .from("accommodation_amenities")
         .upsert(r.amenities.map((amenity_id) => ({ accommodation_id: accommodationId, amenity_id })), { ignoreDuplicates: true });

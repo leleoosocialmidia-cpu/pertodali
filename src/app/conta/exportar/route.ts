@@ -8,7 +8,7 @@ export async function GET() {
   const userId = auth?.claims?.sub;
   if (!userId) return NextResponse.json({ error: "não autenticado" }, { status: 401 });
 
-  const tables = ["profiles", "favorites", "travel_lists", "travel_list_items", "searches", "itineraries", "saved_comparisons", "alerts", "notifications", "reviews", "assistant_uses"] as const;
+  const tables = ["profiles", "favorites", "travel_lists", "travel_list_items", "searches", "itineraries", "saved_comparisons", "alerts", "notifications", "reviews", "assistant_uses", "listing_claims"] as const;
   const result: Record<string, unknown> = { exportado_em: new Date().toISOString(), email: auth.claims.email };
   for (const t of tables) result[t] = (await supabase.from(t).select("*")).data ?? [];
   result.estabelecimentos_cadastrados = (await supabase.from("accommodations").select("*").eq("owner_id", userId)).data ?? [];

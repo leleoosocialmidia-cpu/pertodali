@@ -6,15 +6,13 @@ type Photo = { name: string; photo_url: string | null; photo_page_url: string | 
 // Foto livre do Wikimedia Commons, sempre com autor, licença e link (exigência das licenças CC).
 export function PlacePhoto({ place, kind, category, label }: { place: Photo; kind: "hospedagem" | "atracao"; category?: string | null; label?: string }) {
   if (!place.photo_url) {
-    // Sem foto livre: ilustração do tipo e o caminho para quem pode resolver (dono ou quem fotografou o lugar).
+    // Sem foto livre: ilustração do tipo e, em atrações, o caminho para quem fotografou o lugar (hospedagens têm a reivindicação).
     return (
       <figure className="flex flex-col gap-2">
         <NoPhoto kind={kind} category={category} label={label} size="large" />
-        <figcaption className="text-xs text-zinc-500">
-          {kind === "hospedagem"
-            ? <>É o responsável por este lugar? <a href="/para-estabelecimentos" className="underline">Cadastre-o e envie suas fotos</a>.</>
-            : <>Tem uma foto sua deste lugar? Publique no <a href="https://commons.wikimedia.org/wiki/Special:UploadWizard?uselang=pt-br" rel="noopener" target="_blank" className="underline">Wikimedia Commons</a> com licença livre e a localização: ela passa a aparecer aqui.</>}
-        </figcaption>
+        {kind === "atracao" && <figcaption className="text-xs text-zinc-500">
+          <>Tem uma foto sua deste lugar? Publique no <a href="https://commons.wikimedia.org/wiki/Special:UploadWizard?uselang=pt-br" rel="noopener" target="_blank" className="underline">Wikimedia Commons</a> com licença livre e a localização: ela passa a aparecer aqui.</>
+        </figcaption>}
       </figure>
     );
   }

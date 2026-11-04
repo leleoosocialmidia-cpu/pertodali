@@ -6,6 +6,7 @@ import { formatBRL, formatDateTime } from "@/lib/format";
 import { confidenceLabel, VERIFICATION_LABELS } from "@/lib/verification";
 import { PlaceMap } from "@/components/PlaceMap";
 import { ListingGallery, PlaceDetails, PlacePhoto } from "@/components/PlaceMedia";
+import { ListingEditor } from "@/components/ListingEditor";
 import { ListingPhotosManager } from "@/components/ListingPhotosManager";
 import { getCurrentUser } from "@/lib/auth/user";
 import { PlaceTools } from "@/components/user/PlaceTools";
@@ -35,15 +36,18 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
   if (!a) notFound();
 
   const [{ data: amenities }, { data: sources }, { data: offers }, { data: partners }, { data: photos }, user] = await Promise.all([
-    supabase.from("accommodation_amenities").select("verification_status, amenities(label)").eq("accommodation_id", a.id),
+    supabase.from("accommodation_amenities").select("amenity_id, verification_status, amenities(label)").eq("accommodation_id", a.id),
     supabase.from("source_records").select("id, source_url, verification_status, discovered_at, last_checked_at, integrations(name)").eq("accommodation_id", a.id),
-    supabase.from("accommodation_offers").select("id, url, price, currency, price_basis, check_in, check_out, guests, taxes_included, fees, conditions, verification_status, last_checked_at, integrations(name)").eq("accommodation_id", a.id).order("price", { nullsFirst: false }),
+    supabase.from("accommodation_offers").select("id, integration_id, url, price, currency, price_basis, check_in, check_out, guests, taxes_included, fees, conditions, verification_status, last_checked_at, integrations(name)").eq("accommodation_id", a.id).order("price", { nullsFirst: false }),
     // Afiliados só ficam ligados com modelo de link cadastrado (regra do painel admin).
     supabase.from("integrations").select("id, name").eq("kind", "affiliate_link").eq("enabled", true),
     supabase.from("accommodation_photos").select("id, url").eq("accommodation_id", a.id).order("position").order("created_at"),
     getCurrentUser(),
   ]);
-  const canManagePhotos = !!user && (user.role === "admin" || user.id === a.owner_id);
+  const canManage = !!user && (user.role === "admin" || user.id === a.owner_id);
+  const claimable = !a.owner_id && !a.merged_into && a.moderation === "publicado";
+  const allAmenities = canManage ? (await supabase.from("amenities").select("id, label").order("label")).data ?? [] : [];
+  const ownerOffer = offers?.find((o) => o.integration_id === "owner");
 
   const point = { lat: a.lat, lng: a.lng };
   const typeLabel = (a.accommodation_types as unknown as { label: string } | null)?.label;
@@ -77,7 +81,18 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
         <div className="flex min-w-0 flex-col gap-10">
           <div className="flex flex-col gap-4">
             {photos?.length ? <ListingGallery name={a.name} photos={photos} /> : <PlacePhoto place={a} kind="hospedagem" label={(a.accommodation_types as unknown as { label: string } | null)?.label} />}
-            {canManagePhotos && <ListingPhotosManager accommodationId={a.id} photos={photos ?? []} />}
+            {canManage && <ListingPhotosManager accommodationId={a.id} photos={photos ?? []} />}
+            {canManage && (
+              <ListingEditor
+                place={{ id: a.id, phone: a.phone, website: a.website, description: a.description, max_guests: a.max_guests, price: ownerOffer?.price == null ? null : Number(ownerOffer.price), conditions: ownerOffer?.conditions ?? null }}
+                amenities={allAmenities} selected={amenities?.map((m) => m.amenity_id) ?? []}
+              />
+            )}
+            {claimable && (
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                É o responsável por este lugar? <Link href={`/reivindicar/${a.slug}`} className="font-medium text-emerald-700 underline dark:text-emerald-400">Reivindique este cadastro</Link>: é grátis, e você passa a enviar fotos, preço e contatos.
+              </p>
+            )}
           </div>
 
           {a.description && (

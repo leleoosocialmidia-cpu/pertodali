@@ -1,13 +1,17 @@
 "use server";
 
 import { randomBytes } from "node:crypto";
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type { ActionState } from "@/modules/users/actions";
 import { geocode } from "@/modules/geo/geocode";
 import { parseCoordinates } from "@/modules/geo/coords";
 import { toUf } from "@/integrations/osm/normalize";
 import { slugify } from "./dedup";
+import { authorizeOwner } from "./owner-auth";
 
 export type ListingState = { error?: string };
 
@@ -81,4 +85,54 @@ export async function createListing(_: ListingState, form: FormData): Promise<Li
   if (failed?.error) console.error("cadastro parcial", failed.error);
 
   redirect(`/hospedagem/${created.slug}`);
+}
+
+const editable = schema.pick({ phone: true, website: true, description: true, max_guests: true, amenities: true, price: true, conditions: true });
+
+// Responsável (ou admin) atualiza o lugar. Vale direto, como as fotos: a confiança foi conferida ao aprovar o cadastro.
+export async function updateListing(_: ActionState, form: FormData): Promise<ActionState> {
+  const id = z.uuid().safeParse(form.get("accommodation_id"));
+  if (!id.success) return { error: "Cadastro inválido." };
+  const user = await authorizeOwner(id.data);
+  if (!user) return { error: "Só o responsável pelo cadastro pode editar." };
+  const parsed = editable.safeParse({ ...Object.fromEntries(form), amenities: form.getAll("amenities") });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Dados inválidos." };
+  const d = parsed.data;
+
+  const db = createAdminClient();
+  const now = new Date().toISOString();
+  const [{ data: place }, { data: offer }] = await Promise.all([
+    db.from("accommodations").select("description").eq("id", id.data).single(),
+    db.from("accommodation_offers").select("id").eq("accommodation_id", id.data).eq("integration_id", "owner").limit(1).maybeSingle(),
+  ]);
+  const description = d.description ?? null;
+  const { error } = await db.from("accommodations").update({
+    phone: d.phone ?? null, website: d.website ?? null, description, max_guests: d.max_guests ?? null, last_checked_at: now,
+    // Texto novo é do estabelecimento: não pode continuar creditado à Wikipédia.
+    ...(description !== place?.description && { description_source: null }),
+  }).eq("id", id.data);
+  if (error) {
+    console.error(error);
+    return { error: "Não foi possível salvar. Tente novamente." };
+  }
+
+  let removed = db.from("accommodation_amenities").delete().eq("accommodation_id", id.data);
+  if (d.amenities.length) removed = removed.not("amenity_id", "in", `(${d.amenities.join(",")})`);
+  const results = await Promise.all([
+    removed,
+    d.amenities.length ? db.from("accommodation_amenities").upsert(d.amenities.map((amenity_id) => ({ accommodation_id: id.data, amenity_id })), { ignoreDuplicates: true }) : null,
+    d.price == null
+      ? offer && db.from("accommodation_offers").delete().eq("id", offer.id)
+      : offer
+        ? db.from("accommodation_offers").update({ price: d.price, conditions: d.conditions ?? null, last_checked_at: now }).eq("id", offer.id)
+        : db.from("accommodation_offers").insert({ accommodation_id: id.data, integration_id: "owner", price: d.price, price_basis: "diaria", conditions: d.conditions ?? null }),
+  ]);
+  const failed = results.find((r) => r?.error);
+  if (failed?.error) {
+    console.error(failed.error);
+    return { error: "Parte das informações não foi salva. Tente novamente." };
+  }
+  if (user.role === "admin") await db.from("admin_audit").insert({ admin_id: user.id, action: "cadastro_editar", target: id.data });
+  refresh();
+  return { message: "Informações salvas." };
 }

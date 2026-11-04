@@ -7,7 +7,7 @@ export default function Page() {
       <h1 className="text-2xl font-semibold">Política de Privacidade (rascunho)</h1>
       <p className="text-sm text-amber-700 dark:text-amber-400">Versão de testes — texto ainda não revisado juridicamente.</p>
       <h2>Dados coletados</h2>
-      <p>Nome, e-mail e senha (armazenada apenas como hash pelo provedor de autenticação), preferências, favoritos, listas, roteiros, comparações, alertas, avaliações e as últimas 100 pesquisas feitas com a conta.</p>
+      <p>Nome, e-mail e senha (armazenada apenas como hash pelo provedor de autenticação), preferências, favoritos, listas, roteiros, comparações, alertas, avaliações e as últimas 100 pesquisas feitas com a conta. Quem reivindica um estabelecimento informa também um telefone e como confirmar o vínculo; esses dois dados são apagados assim que o pedido é decidido.</p>
       <h2>Finalidade</h2>
       <p>Permitir login e personalizar a plataforma. Não vendemos dados pessoais.</p>
       <h2>Links de parceiros e patrocínio</h2>

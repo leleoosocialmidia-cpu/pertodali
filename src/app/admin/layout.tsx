@@ -3,6 +3,7 @@ import { SubNav } from "@/components/SubNav";
 const LINKS = [
   ["/admin", "Visão geral"],
   ["/admin/catalogo", "Catálogo e cadastros"],
+  ["/admin/reivindicacoes", "Reivindicações"],
   ["/admin/duplicidades", "Duplicidades"],
   ["/admin/fontes", "Fontes e coletas"],
   ["/admin/monetizacao", "Monetização"],

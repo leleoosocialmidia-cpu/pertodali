@@ -34,6 +34,16 @@ export async function setModeration(_: ActionState, form: FormData): Promise<Act
   return done(moderation === "publicado" ? "Publicado." : moderation === "rejeitado" ? "Rejeitado." : "Voltou para pendente.", error);
 }
 
+export async function reviewClaim(_: ActionState, form: FormData): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const id = uuid.parse(form.get("id"));
+  const approve = z.enum(["aprovar", "recusar"]).parse(form.get("decision")) === "aprovar";
+  const note = approve ? null : z.string().trim().min(3).max(200).parse(form.get("reason"));
+  const { error } = await admin.db.rpc("review_listing_claim", { p_claim: id, p_approve: approve, p_note: note });
+  if (!error) await audit(admin, approve ? "reivindicacao_aprovar" : "reivindicacao_recusar", id, { note });
+  return done(approve ? "Aprovado: o lugar agora é do responsável." : "Pedido recusado.", error);
+}
+
 export async function reviewDuplicate(_: ActionState, form: FormData): Promise<ActionState> {
   const admin = await requireAdmin();
   const { db, adminId } = admin;

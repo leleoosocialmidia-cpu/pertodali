@@ -46,7 +46,7 @@ export function ListingPhotosManager({ accommodationId, photos }: { accommodatio
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
       <h2 className="text-lg font-semibold">Fotos do estabelecimento</h2>
-      <p className="text-sm text-zinc-500">Até {MAX_PHOTOS} fotos. A primeira é a capa exibida nas buscas. Visível só para você e a equipe do PertoDali.</p>
+      <p className="text-sm text-zinc-500">Até {MAX_PHOTOS} fotos. A primeira é a capa exibida nas buscas. Aparecem para o público quando o cadastro está publicado.</p>
       {!!photos.length && (
         <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
           {photos.map((p, i) => (

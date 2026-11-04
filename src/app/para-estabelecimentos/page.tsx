@@ -20,6 +20,14 @@ export default function Page() {
       </section>
 
       <section className="flex flex-col gap-2">
+        <h2 className="text-xl font-semibold">Seu lugar já aparece aqui?</h2>
+        <p>
+          Muitas hospedagens vêm de fontes abertas, sem foto e com poucas informações. Procure a sua em <Link href="/explorar" className="underline">Explorar</Link>, abra a página dela
+          e clique em <strong>Reivindique este cadastro</strong>. Depois que confirmarmos seu vínculo, você envia fotos e completa os dados, sem criar um cadastro duplicado.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-2">
         <h2 className="text-xl font-semibold">Destaque patrocinado</h2>
         <p>
           Seu estabelecimento pode aparecer num bloco <strong>marcado como &quot;Patrocinado&quot;</strong> nas buscas da sua região.

@@ -27,9 +27,10 @@ async function Account() {
   const user = await getCurrentUser();
   if (!user) redirect("/entrar?next=/conta");
   const supabase = await createClient();
-  const [{ data: profile }, { data: listings }, types, amenities] = await Promise.all([
+  const [{ data: profile }, { data: listings }, { data: claims }, types, amenities] = await Promise.all([
     supabase.from("profiles").select("display_name, preferences").eq("id", user.id).single(),
     supabase.from("accommodations").select("slug, name, moderation").eq("owner_id", user.id).order("created_at"),
+    supabase.from("listing_claims").select("id, status, review_note, accommodations(slug, name)").eq("user_id", user.id).neq("status", "aprovado").order("created_at", { ascending: false }).limit(20),
     supabase.from("accommodation_types").select("id, label").order("label"),
     supabase.from("amenities").select("id, label").order("label"),
   ]);
@@ -59,6 +60,22 @@ async function Account() {
           </ul>
         ) : (
           <p className="text-sm text-zinc-500">Nenhum cadastrado.</p>
+        )}
+        {!!claims?.length && (
+          <>
+            <h3 className="mt-4 mb-1 text-sm font-semibold">Pedidos de reivindicação</h3>
+            <ul className="flex flex-col gap-1 text-sm">
+              {claims.map((c) => {
+                const place = c.accommodations as unknown as { slug: string; name: string };
+                return (
+                  <li key={c.id}>
+                    <Link href={`/reivindicar/${place.slug}`} className="underline">{place.name}</Link>{" "}
+                    <span className="text-zinc-500">· {c.status === "pendente" ? "em análise" : `não aprovado${c.review_note ? `: ${c.review_note}` : ""}`}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )}
         <Link href="/anunciar" className="mt-2 inline-block text-sm text-emerald-700 underline dark:text-emerald-400">Cadastrar estabelecimento</Link>
       </section>
