@@ -11,6 +11,7 @@ import { DEFAULT_RADIUS_KM, MAX_RADIUS_KM } from "@/modules/geo/coords";
 import { areaMedia, collectRegion, collectionStatus } from "@/modules/collection/collect";
 import { sortAccommodations, sortAttractions, SORTS, VIEWS } from "@/modules/accommodations/sort";
 import { Sponsored } from "@/components/Sponsored";
+import { mapLayer } from "@/modules/geo/map-kinds";
 import { Explorer, type NearbyItem } from "./Explorer";
 
 export const metadata = { title: "Explorar" };
@@ -35,6 +36,7 @@ const paramsSchema = z.object({
   acessivel: z.preprocess((v) => v === "1", z.boolean()).optional(),
   ordem: z.enum(SORTS).catch("distancia").default("distancia"),
   vista: z.enum(VIEWS).catch("lista").default("lista"),
+  mapa: mapLayer,
 });
 
 export type ExploreParams = z.infer<typeof paramsSchema>;

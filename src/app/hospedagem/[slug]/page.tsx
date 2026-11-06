@@ -255,7 +255,7 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
             </div>
           </div>
           <QuoteMessage name={a.name} phone={a.phone} />
-          <div className="h-56 overflow-hidden rounded-2xl border border-zinc-200/80 dark:border-zinc-800"><PlaceMap id={a.id} name={a.name} lat={point.lat} lng={point.lng} /></div>
+          <div className="h-56 overflow-hidden rounded-2xl border border-zinc-200/80 dark:border-zinc-800"><PlaceMap kind="accommodation" id={a.id} name={a.name} lat={point.lat} lng={point.lng} /></div>
           <div className="flex flex-col gap-1 text-sm">
             <Link href={`/explorar?lat=${point.lat.toFixed(5)}&lng=${point.lng.toFixed(5)}&r=10&label=${encodeURIComponent(a.name)}`} className="font-medium text-emerald-700 hover:underline dark:text-emerald-400">
               Explorar arredores →

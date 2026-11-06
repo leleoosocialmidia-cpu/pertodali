@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import type { PlaceKind } from "@/modules/geo/map-kinds";
 
 const MapView = dynamic(() => import("@/components/MapView"), {
   ssr: false,
@@ -8,6 +9,6 @@ const MapView = dynamic(() => import("@/components/MapView"), {
 });
 
 // Mapa estático de um único lugar (página individual).
-export function PlaceMap({ id, name, lat, lng }: { id: string; name: string; lat: number; lng: number }) {
-  return <MapView center={{ lat, lng }} radiusKm={0.4} points={[{ id, name, lat, lng, kind: "accommodation" }]} onPick={() => {}} />;
+export function PlaceMap({ id, name, lat, lng, kind }: { id: string; name: string; lat: number; lng: number; kind: PlaceKind }) {
+  return <MapView center={{ lat, lng }} radiusKm={0.4} points={[{ id, name, lat, lng, kind }]} single onPick={() => {}} />;
 }

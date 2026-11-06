@@ -113,7 +113,7 @@ async function Attraction({ params, searchParams }: PageProps<"/atracao/[slug]">
         </div>
 
         <div className="flex flex-col gap-2 md:sticky md:top-24 md:self-start">
-          <div className="h-72 overflow-hidden rounded-2xl border border-zinc-200/80 dark:border-zinc-800"><PlaceMap id={a.id} name={a.name} lat={a.lat} lng={a.lng} /></div>
+          <div className="h-72 overflow-hidden rounded-2xl border border-zinc-200/80 dark:border-zinc-800"><PlaceMap kind="attraction" id={a.id} name={a.name} lat={a.lat} lng={a.lng} /></div>
           <p className="text-xs text-zinc-500">Coordenadas: {a.lat.toFixed(5)}, {a.lng.toFixed(5)}</p>
           <Link href={`/explorar?lat=${a.lat.toFixed(5)}&lng=${a.lng.toFixed(5)}&r=10&label=${encodeURIComponent(a.name)}`} className={`${actionLink} text-sm`}>
             Ver hospedagens e atrações perto daqui

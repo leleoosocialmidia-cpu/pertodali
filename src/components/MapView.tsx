@@ -5,14 +5,18 @@ import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { circlePolygon, type LatLng } from "@/modules/geo/coords";
+import { MARKERS, type PlaceKind } from "@/modules/geo/map-kinds";
 
-export type MapPoint = LatLng & { id: string; name: string; kind: "accommodation" | "attraction"; photo_url?: string | null };
+export type MapPoint = LatLng & { id: string; name: string; kind: PlaceKind; photo_url?: string | null };
 
 type Props = {
   center: LatLng | null;
   radiusKm: number;
   points: MapPoint[];
   onPick: (point: LatLng) => void;
+  legend?: boolean;
+  // Página de um lugar: a marca do tipo, maior, faz o papel do pino.
+  single?: boolean;
 };
 
 // O bundler não emite o worker do MapLibre; o postinstall copia o arquivo para public/vendor.
@@ -20,6 +24,38 @@ maplibregl.setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
 
 const BRAZIL: [number, number] = [-51.9, -14.2];
 const STYLE = "https://tiles.openfreemap.org/styles/liberty";
+
+// A camada "circle" do MapLibre não faz losango: as marcas viram imagens (4x, nítidas mesmo ampliadas).
+function markerImage({ color, shape }: (typeof MARKERS)[PlaceKind]) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 72;
+  const g = c.getContext("2d")!;
+  g.scale(2, 2);
+  g.beginPath();
+  if (shape === "circle") g.arc(18, 18, 12, 0, Math.PI * 2);
+  else {
+    g.moveTo(18, 3);
+    g.lineTo(33, 18);
+    g.lineTo(18, 33);
+    g.lineTo(3, 18);
+    g.closePath();
+  }
+  g.fillStyle = color;
+  g.fill();
+  g.strokeStyle = "#fff";
+  g.lineWidth = 3;
+  g.stroke();
+  return g.getImageData(0, 0, 72, 72);
+}
+
+function Mark({ kind }: { kind: PlaceKind }) {
+  const { color, shape } = MARKERS[kind];
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" className="shrink-0">
+      {shape === "circle" ? <circle cx="6" cy="6" r="5" fill={color} stroke="#fff" /> : <path d="M6 .5 11.5 6 6 11.5 .5 6Z" fill={color} stroke="#fff" />}
+    </svg>
+  );
+}
 
 function data(center: LatLng | null, radiusKm: number, points: MapPoint[]) {
   return {
@@ -40,14 +76,14 @@ function data(center: LatLng | null, radiusKm: number, points: MapPoint[]) {
   };
 }
 
-export default function MapView({ center, radiusKm, points, onPick }: Props) {
+export default function MapView({ center, radiusKm, points, onPick, legend, single }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const marker = useRef<maplibregl.Marker | null>(null);
   const onPickRef = useRef(onPick);
   onPickRef.current = onPick;
-  const latest = useRef({ center, radiusKm, points });
-  latest.current = { center, radiusKm, points };
+  const latest = useRef({ center, radiusKm, points, single });
+  latest.current = { center, radiusKm, points, single };
 
   useEffect(() => {
     const m = new maplibregl.Map({ container: container.current!, style: STYLE, center: BRAZIL, zoom: 3.3 });
@@ -60,16 +96,15 @@ export default function MapView({ center, radiusKm, points, onPick }: Props) {
       m.addSource("points", { type: "geojson", data: d.points });
       m.addLayer({ id: "radius-fill", type: "fill", source: "radius", paint: { "fill-color": "#165335", "fill-opacity": 0.08 } });
       m.addLayer({ id: "radius-line", type: "line", source: "radius", paint: { "line-color": "#165335", "line-width": 2 } });
+      // Prefixo "pd-": o estilo do OpenFreeMap já tem ícones com nomes como "attraction".
+      for (const kind of Object.keys(MARKERS) as PlaceKind[]) {
+        if (!m.hasImage(`pd-${kind}`)) m.addImage(`pd-${kind}`, markerImage(MARKERS[kind]), { pixelRatio: 4 });
+      }
       m.addLayer({
         id: "points",
-        type: "circle",
+        type: "symbol",
         source: "points",
-        paint: {
-          "circle-radius": 6,
-          "circle-color": ["match", ["get", "kind"], "accommodation", "#165335", "#b45309"],
-          "circle-stroke-color": "#fff",
-          "circle-stroke-width": 1.5,
-        },
+        layout: { "icon-image": ["concat", "pd-", ["get", "kind"]], "icon-size": latest.current.single ? 1.6 : 1, "icon-allow-overlap": true, "icon-ignore-placement": true },
       });
       sync(m);
     });
@@ -101,14 +136,14 @@ export default function MapView({ center, radiusKm, points, onPick }: Props) {
   }, []);
 
   function sync(m: maplibregl.Map) {
-    const { center, radiusKm, points } = latest.current;
+    const { center, radiusKm, points, single } = latest.current;
     const d = data(center, radiusKm, points);
     (m.getSource("radius") as GeoJSONSource | undefined)?.setData(d.radius);
     (m.getSource("points") as GeoJSONSource | undefined)?.setData(d.points);
     marker.current?.remove();
     marker.current = null;
     if (center) {
-      marker.current = new maplibregl.Marker({ color: "#1c1a17" }).setLngLat([center.lng, center.lat]).addTo(m);
+      if (!single) marker.current = new maplibregl.Marker({ color: "#1c1a17" }).setLngLat([center.lng, center.lat]).addTo(m);
       const ring = circlePolygon(center, radiusKm, 16);
       const lngs = ring.map((p) => p[0]);
       const lats = ring.map((p) => p[1]);
@@ -122,11 +157,21 @@ export default function MapView({ center, radiusKm, points, onPick }: Props) {
   }, [center, radiusKm, points]);
 
   return (
-    <div
-      ref={container}
-      role="application"
-      aria-label="Mapa. Clique para escolher o ponto de referência da busca."
-      className="h-full min-h-80 w-full overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800"
-    />
+    // No mapa de um lugar a caixa da página define a altura; o mínimo empurraria a atribuição do OSM para fora.
+    <div className={`relative h-full w-full ${single ? "" : "min-h-80"}`}>
+      <div
+        ref={container}
+        role="application"
+        aria-label="Mapa. Clique para escolher o ponto de referência da busca."
+        className={`h-full w-full ${single ? "" : "min-h-80"} overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800`}
+      />
+      {legend && (
+        <ul aria-label="Legenda do mapa" className="pointer-events-none absolute top-2 left-2 flex flex-col gap-0.5 rounded-md bg-white/90 px-2 py-1 text-xs text-zinc-800 shadow-sm dark:bg-zinc-900/90 dark:text-zinc-200">
+          {(Object.keys(MARKERS) as PlaceKind[]).map((k) => (
+            <li key={k} className="flex items-center gap-1.5"><Mark kind={k} /> {MARKERS[k].label}</li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

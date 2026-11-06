@@ -3,13 +3,14 @@
 import dynamic from "next/dynamic";
 import Form from "next/form";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { formatDistance, MAX_RADIUS_KM, RADIUS_OPTIONS_KM, type LatLng } from "@/modules/geo/coords";
 import { SORT_LABELS, SORTS } from "@/modules/accommodations/sort";
 import { formatBRL } from "@/lib/format";
 import { actionLink, btnPrimary, field, notice } from "@/lib/ui";
 import type { MapPoint } from "@/components/MapView";
+import { showsKind, type MapLayer } from "@/modules/geo/map-kinds";
 import type { ExploreParams } from "./page";
 import { CollectionProgress } from "./CollectionProgress";
 import { NoPhoto } from "@/components/NoPhoto";
@@ -63,6 +64,7 @@ const pick = "inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl 
 
 export function Explorer({ params, options, center, accommodations, attractions, collection, facets = [], accessible = 0, sponsored, error, initialQuery, initialChoices = [] }: Props) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [pending, startTransition] = useTransition();
   const [query, setQuery] = useState(initialQuery ?? (center?.label === "Ponto no mapa" ? "" : (center?.label ?? "")));
   const [choices, setChoices] = useState<GeoResult[]>(initialChoices);
@@ -119,9 +121,18 @@ export function Explorer({ params, options, center, accommodations, attractions,
   const points: MapPoint[] = [
     ...accommodations.map((a) => ({ ...a, kind: "accommodation" as const })),
     ...attractions.map((a) => ({ ...a, kind: "attraction" as const })),
-  ];
+  ].filter((p) => showsKind(params.mapa, p.kind));
   const view = params.vista;
-  const map = <MapView center={center} radiusKm={radiusKm} points={points} onPick={(p) => go({ ...p, label: "Ponto no mapa" })} />;
+  const map = <MapView center={center} radiusKm={radiusKm} points={points} legend onPick={(p) => go({ ...p, label: "Ponto no mapa" })} />;
+
+  // Link (não botão): a escolha fica na URL e funciona sem JavaScript.
+  function layerHref(layer?: MapLayer) {
+    const next = new URLSearchParams(searchParams);
+    if (layer) next.set("mapa", layer);
+    else next.delete("mapa");
+    next.delete("q");
+    return `/explorar?${next}`;
+  }
 
   return (
     <div className="flex flex-1 flex-col gap-4">
@@ -184,6 +195,15 @@ export function Explorer({ params, options, center, accommodations, attractions,
               </button>
             ))}
           </div>
+          {/* Só onde há mapa à vista: aba Mapa ou tela larga. */}
+          <nav aria-label="Mostrar no mapa" className={`${view === "mapa" ? "flex" : "hidden lg:flex"} w-full rounded-xl bg-zinc-100 p-1 text-sm sm:w-auto sm:self-start dark:bg-zinc-900`}>
+            {([[undefined, "Ambos"], ["hospedagens", "Hospedagens"], ["atracoes", "Atrações"]] as const).map(([layer, label]) => (
+              <Link key={label} href={layerHref(layer)} scroll={false} aria-current={params.mapa === layer ? "true" : undefined}
+                className={`inline-flex min-h-11 flex-1 items-center justify-center rounded-lg px-4 font-medium sm:flex-none ${params.mapa === layer ? "bg-emerald-700 text-white shadow-sm" : "text-zinc-600 hover:text-foreground dark:text-zinc-400"}`}>
+                {label}
+              </Link>
+            ))}
+          </nav>
         </>
       )}
 
@@ -221,7 +241,7 @@ export function Explorer({ params, options, center, accommodations, attractions,
 
 function Filters({ params, options, facets, accessible }: Pick<Props, "params" | "options"> & { facets: Facet[]; accessible: number }) {
   const active = (params.tipo?.length ?? 0) + (params.comod?.length ?? 0) + (params.nota ? 1 : 0) + (params.pmin || params.pmax ? 1 : 0) + (params.cat?.length ?? 0) + (params.gratis ? 1 : 0) + (params.acessivel ? 1 : 0);
-  const keep = { lat: params.lat, lng: params.lng, r: params.r, label: params.label, vista: params.vista };
+  const keep = { lat: params.lat, lng: params.lng, r: params.r, label: params.label, vista: params.vista, mapa: params.mapa };
   return (
     <details className="rounded-2xl border border-zinc-200/80 bg-white/60 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900/50" open={active > 0}>
       <summary className="-my-3 cursor-pointer py-3 text-sm font-semibold">Filtros e ordenação{active > 0 && ` (${active} ${active === 1 ? "ativo" : "ativos"})`}</summary>
