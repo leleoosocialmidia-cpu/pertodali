@@ -18,7 +18,7 @@ export function ListingForm({ types, amenities }: { types: Option[]; amenities: 
         </select>
       </label>
       <Field label="Endereço (rua e número)" name="address" required maxLength={200} autoComplete="street-address" />
-      <div className="grid grid-cols-[1fr_6rem] gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-3">
         <Field label="Cidade" name="city" required maxLength={80} />
         <Field label="UF" name="state" required maxLength={2} placeholder="SP" />
       </div>

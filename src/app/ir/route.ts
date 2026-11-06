@@ -25,7 +25,11 @@ export async function GET(request: NextRequest) {
 
   if (t === "oferta") {
     const { data } = await db.from("accommodation_offers").select("url, accommodation_id, integration_id").eq("id", id).maybeSingle();
-    if (data?.url && /^https?:\/\//.test(data.url)) {
+    // Cadastro pendente, rejeitado ou mesclado não manda ninguém para fora (o link do dono ainda não foi analisado).
+    const { data: place } = data
+      ? await db.from("accommodations").select("id").eq("id", data.accommodation_id).eq("moderation", "publicado").is("merged_into", null).maybeSingle()
+      : { data: null };
+    if (place && data?.url && /^https?:\/\//.test(data.url)) {
       target = data.url;
       click = { kind: t, integration_id: data.integration_id, accommodation_id: data.accommodation_id };
     }

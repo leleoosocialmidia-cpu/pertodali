@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { card } from "@/lib/ui";
+import { actionLink, btn, card, chip } from "@/lib/ui";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -50,11 +50,11 @@ async function Account() {
       <section className={card}>
         <h2 className="mb-3 text-2xl">Meus estabelecimentos</h2>
         {listings?.length ? (
-          <ul className="flex flex-col gap-1 text-sm">
+          <ul className="flex flex-col gap-2 text-sm">
             {listings.map((l) => (
-              <li key={l.slug}>
-                <Link href={`/hospedagem/${l.slug}`} className="underline">{l.name}</Link>{" "}
-                <span className="text-zinc-500">· {MODERATION[l.moderation]}</span>
+              <li key={l.slug} className="flex flex-wrap items-center gap-2">
+                <Link href={`/hospedagem/${l.slug}`} className={actionLink}>{l.name}</Link>
+                <span className={`${chip} text-xs`}>{MODERATION[l.moderation]}</span>
               </li>
             ))}
           </ul>
@@ -77,17 +77,17 @@ async function Account() {
             </ul>
           </>
         )}
-        <Link href="/anunciar" className="mt-2 inline-block text-sm text-emerald-700 underline dark:text-emerald-400">Cadastrar estabelecimento</Link>
+        <Link href="/anunciar" className={`${actionLink} mt-3 inline-block text-sm`}>Cadastrar estabelecimento</Link>
       </section>
 
       <section className={`${card} flex flex-col gap-4`}>
         <h2 className="text-2xl">Privacidade (LGPD)</h2>
-        <a href="/conta/exportar" className="text-sm text-emerald-700 underline dark:text-emerald-400">Baixar todos os meus dados (JSON)</a>
+        <a href="/conta/exportar" className={`${actionLink} self-start text-sm`}>Baixar todos os meus dados (JSON)</a>
         <DeleteAccountForm />
       </section>
 
       <form action={signOut}>
-        <button type="submit" className="rounded-md border border-zinc-300 px-4 py-2 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">Sair</button>
+        <button type="submit" className={btn}>Sair</button>
       </form>
     </>
   );

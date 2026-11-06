@@ -42,7 +42,7 @@ export function ProfileForm(p: { name: string; raio: number; tipos: string[]; co
 export function DeleteAccountForm() {
   return (
     <details className="text-sm">
-      <summary className="cursor-pointer text-red-700 dark:text-red-400">Excluir minha conta</summary>
+      <summary className="cursor-pointer py-3 text-red-700 dark:text-red-400">Excluir minha conta</summary>
       <ActionForm action={deleteAccount} className="mt-2 flex flex-col gap-2">
         {(pending) => (
           <>
@@ -50,7 +50,7 @@ export function DeleteAccountForm() {
             <label className="flex flex-col gap-1">Digite EXCLUIR para confirmar
               <input name="confirm" autoComplete="off" className={`${field} w-40`} />
             </label>
-            <button disabled={pending} className="self-start rounded-md bg-red-700 px-3 py-1.5 text-white hover:bg-red-800 disabled:opacity-60">Excluir conta</button>
+            <button disabled={pending} className="inline-flex min-h-11 items-center self-start rounded-xl bg-red-700 px-4 font-semibold text-white hover:bg-red-800 disabled:opacity-60">Excluir conta</button>
           </>
         )}
       </ActionForm>

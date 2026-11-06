@@ -32,6 +32,7 @@ const paramsSchema = z.object({
   pmax: optNumber,
   cat: list,
   gratis: z.preprocess((v) => v === "1", z.boolean()).optional(),
+  acessivel: z.preprocess((v) => v === "1", z.boolean()).optional(),
   ordem: z.enum(SORTS).catch("distancia").default("distancia"),
   vista: z.enum(VIEWS).catch("lista").default("lista"),
 });
@@ -133,15 +134,19 @@ async function Results({ searchParams }: Pick<PageProps<"/explorar">, "searchPar
   const facets = [...Map.groupBy(allAttractions, (a) => a.category_id)]
     .map(([id, items]) => ({ id, label: catLabel.get(id) ?? id, count: items.length }))
     .sort((a, b) => b.count - a.count);
+  // Categoria ligada pela URL sem atrações na área continua na lista (com 0) para poder ser desligada.
+  for (const id of p.cat ?? []) if (!facets.some((f) => f.id === id)) facets.push({ id, label: catLabel.get(id) ?? id, count: 0 });
+  // Só "yes" do OSM: "limited" fica para a página da atração.
+  const accessible = allAttractions.filter((a) => a.wheelchair === "yes").length;
   const attractions: NearbyItem[] = sortAttractions(
-    allAttractions.filter((a) => (!p.cat || p.cat.includes(a.category_id)) && (!p.gratis || a.fee === "gratuito")),
+    allAttractions.filter((a) => (!p.cat || p.cat.includes(a.category_id)) && (!p.gratis || a.fee === "gratuito") && (!p.acessivel || a.wheelchair === "yes")),
     p.ordem,
   );
 
   return (
-    <>
-    <Suspense fallback={null}><Sponsored lat={p.lat} lng={p.lng} radiusKm={p.r} /></Suspense>
     <Explorer
+      // Patrocinado vai num bloco próprio, abaixo da busca e dos filtros; não entra nas listas nem na ordenação.
+      sponsored={<Suspense fallback={null}><Sponsored lat={p.lat} lng={p.lng} radiusKm={p.r} /></Suspense>}
       params={p}
       options={options}
       center={{ ...center, label: p.label }}
@@ -149,11 +154,11 @@ async function Results({ searchParams }: Pick<PageProps<"/explorar">, "searchPar
       attractions={attractions}
       collection={{ total: status.total + attStatus.total, done: status.done + attStatus.done, failing: status.failing + attStatus.failing, oldestCollectedAt: status.oldestCollectedAt }}
       facets={facets}
+      accessible={accessible}
       error={failed ? "Não foi possível carregar os resultados. Tente novamente." : undefined}
     />
-    </>
   );
 }
 
 type Row = Omit<NearbyItem, "typeLabel">;
-type AttractionRow = NearbyItem & { category_id: string; has_wiki: boolean; discovered_at: string };
+type AttractionRow = NearbyItem & { category_id: string; has_wiki: boolean; discovered_at: string; wheelchair: string | null };

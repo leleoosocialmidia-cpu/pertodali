@@ -40,3 +40,10 @@ export function placeDetails(details: Record<string, string> | null | undefined)
   }
   return rows;
 }
+
+// Etiquetas do OSM que o responsável mantém (ou não consegue corrigir) e que poderiam contradizê-lo.
+export const OWNER_MANAGED_KEYS = ["rooms", "beds", "capacity", "internet_access", "internet_access:fee", "air_conditioning", "swimming_pool", "email", "contact:email"];
+
+export function withoutOwnerManaged(details: Record<string, string> | null | undefined): Record<string, string> {
+  return Object.fromEntries(Object.entries(details ?? {}).filter(([k]) => !OWNER_MANAGED_KEYS.includes(k)));
+}

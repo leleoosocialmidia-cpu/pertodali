@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placeDetails } from "./place-details";
+import { placeDetails, withoutOwnerManaged } from "./place-details";
 
 describe("placeDetails", () => {
   it("traduz valores e formata números", () => {
@@ -20,5 +20,16 @@ describe("placeDetails", () => {
   });
   it("aceita ausência de detalhes", () => {
     expect(placeDetails(null)).toEqual([]);
+  });
+});
+
+describe("withoutOwnerManaged", () => {
+  it("remove o que o responsável mantém, preserva o resto e não altera o original", () => {
+    const d = { beds: "4", swimming_pool: "yes", email: "a@b.com", "contact:email": "c@d.com", stars: "3" };
+    expect(placeDetails(withoutOwnerManaged(d))).toEqual([{ label: "Estrelas", value: "3 ★" }]);
+    expect(d.beds).toBe("4");
+  });
+  it("aceita ausência de detalhes", () => {
+    expect(withoutOwnerManaged(null)).toEqual({});
   });
 });

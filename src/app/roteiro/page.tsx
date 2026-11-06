@@ -130,13 +130,13 @@ async function Itinerary({ searchParams }: Pick<PageProps<"/roteiro">, "searchPa
                             {p.dias > 1 && (
                               <Form action="/roteiro" scroll={false} className="flex items-center gap-1">
                                 <Keep query={query} except={(k, v) => k === "p" && v.endsWith(`:${s.place.slug}`)} />
-                                <select name="p" aria-label={`Mover ${s.place.name} para outro dia`} defaultValue={`${d.day}:${s.place.slug}`} className="min-h-8 rounded-lg border border-zinc-300 bg-white px-1.5 dark:border-zinc-700 dark:bg-zinc-900">
+                                <select name="p" aria-label={`Mover ${s.place.name} para outro dia`} defaultValue={`${d.day}:${s.place.slug}`} className={field}>
                                   {dayOptions.map((n) => <option key={n} value={`${n}:${s.place.slug}`}>Dia {n}</option>)}
                                 </select>
-                                <button className="min-h-8 px-1 text-emerald-700 underline dark:text-emerald-400">mover</button>
+                                <button className="min-h-8 px-1 text-emerald-700 underline max-sm:min-h-11 dark:text-emerald-400">mover</button>
                               </Form>
                             )}
-                            <Link href={without(s.place.slug)} scroll={false} className="inline-flex min-h-8 items-center px-1 text-red-700 underline dark:text-red-400">remover</Link>
+                            <Link href={without(s.place.slug)} scroll={false} className="inline-flex min-h-8 items-center px-1 text-red-700 underline max-sm:min-h-11 dark:text-red-400">remover</Link>
                           </div>
                         </div>
                       </li>
@@ -183,7 +183,7 @@ async function Itinerary({ searchParams }: Pick<PageProps<"/roteiro">, "searchPa
             {categories.map((c) => {
               const on = p.cat.includes(c.id);
               return (
-                <Link key={c.id} href={toggleCat(c.id)} scroll={false} aria-pressed={on}
+                <Link key={c.id} href={toggleCat(c.id)} scroll={false} aria-current={on ? "true" : undefined}
                   className={`rounded-full border px-3 py-1 text-sm ${on ? "border-emerald-700 bg-emerald-700 text-white" : "border-zinc-300 hover:border-emerald-600 hover:text-emerald-800 dark:border-zinc-700 dark:hover:text-emerald-300"}`}>
                   {c.label}
                 </Link>
@@ -207,7 +207,7 @@ async function Itinerary({ searchParams }: Pick<PageProps<"/roteiro">, "searchPa
                   <Form action="/roteiro" scroll={false} className="flex items-center gap-1">
                     <Keep query={query} except={() => false} />
                     {p.dias > 1 ? (
-                      <select name="p" aria-label={`Dia para ${o.name}`} className="min-h-8 rounded-lg border border-zinc-300 bg-white px-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900">
+                      <select name="p" aria-label={`Dia para ${o.name}`} className={`${field} text-xs`}>
                         {dayOptions.map((n) => <option key={n} value={`${n}:${o.slug}`}>Dia {n}</option>)}
                       </select>
                     ) : <input type="hidden" name="p" value={`1:${o.slug}`} />}

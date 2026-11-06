@@ -54,7 +54,9 @@ export async function createListing(_: ListingState, form: FormData): Promise<Li
     if (!point) return { error: "Endereço não encontrado no mapa. Confira ou informe as coordenadas." };
   }
 
-  const { data: created, error } = await supabase
+  // Usuário já conferido acima: grava com a secret key (a sessão não tem permissão de escrita no catálogo).
+  const db = createAdminClient();
+  const { data: created, error } = await db
     .from("accommodations")
     .insert({
       slug: `${slugify(d.name)}-${randomBytes(3).toString("hex")}`,
@@ -71,12 +73,12 @@ export async function createListing(_: ListingState, form: FormData): Promise<Li
   }
 
   const results = await Promise.all([
-    supabase.from("source_records").insert({ integration_id: "owner", external_id: created.id, accommodation_id: created.id, info_type: "hospedagem" }),
+    db.from("source_records").insert({ integration_id: "owner", external_id: created.id, accommodation_id: created.id, info_type: "hospedagem" }),
     d.amenities.length
-      ? supabase.from("accommodation_amenities").insert(d.amenities.map((amenity_id) => ({ accommodation_id: created.id, amenity_id })))
+      ? db.from("accommodation_amenities").insert(d.amenities.map((amenity_id) => ({ accommodation_id: created.id, amenity_id })))
       : null,
     d.price
-      ? supabase.from("accommodation_offers").insert({
+      ? db.from("accommodation_offers").insert({
           accommodation_id: created.id, integration_id: "owner", price: d.price, price_basis: "diaria", conditions: d.conditions ?? null,
         })
       : null,

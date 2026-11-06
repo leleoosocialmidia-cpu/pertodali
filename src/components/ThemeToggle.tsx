@@ -13,7 +13,7 @@ export function ThemeToggle() {
   }
   return (
     <button type="button" onClick={toggle} aria-label="Alternar modo escuro" title="Alternar modo escuro"
-      className="rounded-xl p-2 text-zinc-700 hover:bg-emerald-50 hover:text-emerald-800 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-emerald-300">
+      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-zinc-700 hover:bg-emerald-50 hover:text-emerald-800 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-emerald-300">
       {/* Lua no tema claro, sol no escuro */}
       <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 dark:hidden" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />

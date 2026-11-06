@@ -12,13 +12,18 @@ export async function Sponsored({ lat, lng, radiusKm }: { lat: number; lng: numb
   if (!rows.length) return null;
 
   return (
-    <aside aria-label="Patrocinado" className="rounded-lg border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/40">
-      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">Patrocinado · fora da ordem dos resultados</p>
-      <ul className="flex flex-col gap-1 sm:flex-row sm:gap-6">
+    <aside aria-label="Patrocinado" className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-900 dark:bg-amber-950/40">
+      <p className="mb-3 text-sm">
+        <span className="font-semibold text-amber-900 dark:text-amber-200">Patrocinado</span>
+        <span className="text-xs text-zinc-600 dark:text-zinc-400"> · fora da ordem dos resultados</span>
+      </p>
+      <ul className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
         {rows.map((r) => (
-          <li key={r.sponsorship_id} className="text-sm">
-            <a href={`/ir?t=patrocinado&id=${r.sponsorship_id}`} rel="sponsored" className="font-medium underline">{r.name}</a>
-            <span className="text-zinc-600 dark:text-zinc-400"> · {r.kind === "hospedagem" ? "Hospedagem" : "Atração"}{r.city && ` · ${r.city}`} · {formatDistance(r.distance_m)}</span>
+          <li key={r.sponsorship_id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+            {/* Selo em cada item: continua marcado mesmo quando o bloco quebra em linhas. */}
+            <span className="rounded-full border border-amber-300 bg-white px-2 text-xs font-medium text-amber-900 dark:border-amber-800 dark:bg-zinc-900 dark:text-amber-200">Patrocinado</span>
+            <a href={`/ir?t=patrocinado&id=${r.sponsorship_id}`} rel="sponsored" className="font-medium underline underline-offset-2">{r.name}</a>
+            <span className="text-zinc-600 dark:text-zinc-400">{r.kind === "hospedagem" ? "Hospedagem" : "Atração"}{r.city && ` · ${r.city}`} · {formatDistance(r.distance_m)} em linha reta</span>
           </li>
         ))}
       </ul>

@@ -9,6 +9,7 @@ import { PlaceMap } from "@/components/PlaceMap";
 import { PlaceDetails, PlacePhoto } from "@/components/PlaceMedia";
 import { PlaceTools } from "@/components/user/PlaceTools";
 import { Reviews } from "@/components/user/Reviews";
+import { actionLink, btn, btnPrimary, chip, chipBase } from "@/lib/ui";
 
 const INFO_TYPE: Record<string, string> = { atracao: "atração", descricao: "descrição", foto: "foto" };
 
@@ -50,18 +51,17 @@ async function Attraction({ params, searchParams }: PageProps<"/atracao/[slug]">
 
   return (
     <article className="flex flex-col gap-8">
-      <header className="flex flex-col gap-2">
-        <p className="text-sm text-zinc-500">{category}</p>
+      <header className="flex flex-col gap-3">
+        {category && <p className={`${chipBase} self-start border-emerald-100 bg-emerald-50 font-semibold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300`}>{category}</p>}
         <h1 className="text-4xl leading-tight sm:text-5xl">{a.name}</h1>
-        <p className="text-zinc-600 dark:text-zinc-400">
-          {[a.address, a.city, a.state].filter(Boolean).join(" · ") || "Endereço não informado pela fonte"} · {a.lat.toFixed(5)}, {a.lng.toFixed(5)}
+        <p className="text-lg text-zinc-600 dark:text-zinc-400">
+          {[a.address, a.city, a.state].filter(Boolean).join(" · ") || "Endereço não informado pela fonte"}
         </p>
-        {reference && (
-          <p className="text-sm">{formatDistance(haversineMeters(reference, a))} em linha reta do ponto de referência da sua busca</p>
-        )}
-        <p className="text-sm">
-          Confiabilidade dos dados: <strong>{confidenceLabel(Number(a.confidence))}</strong> · {VERIFICATION_LABELS[a.verification_status]} · última verificação {formatDateTime(a.last_checked_at)}
-        </p>
+        <ul className="flex flex-wrap gap-2">
+          {reference && <li className={chip}>{formatDistance(haversineMeters(reference, a))} em linha reta do ponto da sua busca</li>}
+          <li className={chip}>Confiabilidade <strong>{confidenceLabel(Number(a.confidence))}</strong></li>
+          <li className={chip}>{VERIFICATION_LABELS[a.verification_status]} · última verificação {formatDateTime(a.last_checked_at)}</li>
+        </ul>
       </header>
 
       <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -97,20 +97,25 @@ async function Attraction({ params, searchParams }: PageProps<"/atracao/[slug]">
 
           <section>
             <h2 className="mb-4 text-2xl">Contato</h2>
+            {(a.phone || a.website) && (
+              <div className="mb-3 flex flex-wrap gap-2">
+                {a.phone && <a href={`tel:${a.phone.replace(/[^\d+]/g, "")}`} className={btnPrimary}>Ligar · {a.phone}</a>}
+                {a.website && <a href={a.website} rel="noopener nofollow" target="_blank" className={`${btn} font-semibold`}>Site oficial</a>}
+              </div>
+            )}
             <ul className="flex flex-col gap-1 text-sm">
-              {a.phone && <li>Telefone: <a href={`tel:${a.phone.replace(/[^\d+]/g, "")}`} className="underline">{a.phone}</a></li>}
-              {a.website && <li>Site oficial: <a href={a.website} rel="noopener nofollow" target="_blank" className="break-all underline">{a.website}</a></li>}
               {Object.entries(social).map(([k, v]) => (
-                <li key={k} className="capitalize">{k}: <a href={v.startsWith("http") ? v : `https://${k}.com/${v.replace(/^@/, "")}`} rel="noopener nofollow" target="_blank" className="underline">{v}</a></li>
+                <li key={k}><span className="capitalize">{k}</span>: <a href={v.startsWith("http") ? v : `https://${k}.com/${v.replace(/^@/, "")}`} rel="noopener nofollow" target="_blank" className="break-all underline">{v}</a></li>
               ))}
               {!a.phone && !a.website && !Object.keys(social).length && <li className="text-zinc-500">Nenhum contato informado pelas fontes.</li>}
             </ul>
           </section>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <div className="h-72"><PlaceMap id={a.id} name={a.name} lat={a.lat} lng={a.lng} /></div>
-          <Link href={`/explorar?lat=${a.lat.toFixed(5)}&lng=${a.lng.toFixed(5)}&r=10&label=${encodeURIComponent(a.name)}`} className="text-sm text-emerald-700 underline dark:text-emerald-400">
+        <div className="flex flex-col gap-2 md:sticky md:top-24 md:self-start">
+          <div className="h-72 overflow-hidden rounded-2xl border border-zinc-200/80 dark:border-zinc-800"><PlaceMap id={a.id} name={a.name} lat={a.lat} lng={a.lng} /></div>
+          <p className="text-xs text-zinc-500">Coordenadas: {a.lat.toFixed(5)}, {a.lng.toFixed(5)}</p>
+          <Link href={`/explorar?lat=${a.lat.toFixed(5)}&lng=${a.lng.toFixed(5)}&r=10&label=${encodeURIComponent(a.name)}`} className={`${actionLink} text-sm`}>
             Ver hospedagens e atrações perto daqui
           </Link>
         </div>
@@ -127,10 +132,10 @@ async function Attraction({ params, searchParams }: PageProps<"/atracao/[slug]">
 
       <section>
         <h2 className="mb-4 text-2xl">Fontes</h2>
-        <ul className="flex flex-col gap-1 text-sm">
+        <ul className="flex flex-col gap-2 text-sm text-zinc-600 dark:text-zinc-400">
           {sources?.map((s) => (
             <li key={s.id}>
-              {(s.integrations as unknown as { name: string }).name} ({INFO_TYPE[s.info_type ?? ""] ?? s.info_type})
+              <span className="font-medium text-foreground">{(s.integrations as unknown as { name: string }).name}</span> ({INFO_TYPE[s.info_type ?? ""] ?? s.info_type})
               {s.source_url && <> — <a href={s.source_url} rel="noopener nofollow" target="_blank" className="break-all underline">registro original</a></>}
               {" "}· {VERIFICATION_LABELS[s.verification_status]} · descoberto em {formatDateTime(s.discovered_at)} · última consulta {formatDateTime(s.last_checked_at)}
             </li>

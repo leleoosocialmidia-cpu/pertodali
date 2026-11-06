@@ -1,5 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
+import { btn, btnPrimary, chip } from "@/lib/ui";
 
 // Destinos de partida com coordenadas reais do centro de cada cidade.
 const DESTINOS = [
@@ -35,11 +36,11 @@ export default function Home() {
             </p>
           </div>
 
-          <Form action="/explorar" className="flex max-w-2xl flex-col gap-3 rounded-2xl border border-zinc-200/80 bg-white/80 p-3 shadow-[0_8px_30px_-12px_rgb(28_26_23/0.18)] backdrop-blur sm:flex-row dark:border-zinc-800 dark:bg-zinc-900/70">
+          <Form action="/explorar" className="flex max-w-2xl flex-col gap-3 rounded-2xl border border-zinc-200/80 bg-white/80 p-3 focus-within:border-emerald-600 focus-within:ring-4 focus-within:ring-emerald-600/15 shadow-[0_8px_30px_-12px_rgb(28_26_23/0.18)] backdrop-blur sm:flex-row dark:border-zinc-800 dark:bg-zinc-900/70">
             <label htmlFor="busca" className="sr-only">Cidade, endereço ou coordenadas</label>
             <input id="busca" name="q" required minLength={2} maxLength={200} placeholder="Para onde você vai? Ex.: Ilhabela, SP"
               className="min-w-0 flex-1 rounded-xl bg-transparent px-4 py-3 text-base placeholder:text-zinc-500 focus:outline-none" />
-            <button className="rounded-xl bg-amber-700 px-6 py-3 font-semibold text-white shadow-sm hover:bg-amber-800 hover:shadow-md">Explorar</button>
+            <button className={`${btnPrimary} px-6 py-3 sm:text-base`}>Explorar</button>
           </Form>
 
           <div className="flex flex-col gap-3">
@@ -48,7 +49,7 @@ export default function Home() {
               {DESTINOS.map((d) => (
                 <li key={d.label}>
                   <Link href={`/explorar?lat=${d.lat}&lng=${d.lng}&r=25&label=${encodeURIComponent(d.label)}`}
-                    className="inline-flex rounded-full border border-zinc-200 bg-white/70 px-4 py-2 text-sm font-medium text-zinc-700 hover:-translate-y-0.5 hover:border-emerald-300 hover:text-emerald-800 hover:shadow-sm dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300 dark:hover:border-emerald-700 dark:hover:text-emerald-300">
+                    className={`${chip} min-h-11 px-4 font-medium hover:border-emerald-300 hover:text-emerald-800 hover:shadow-sm dark:hover:border-emerald-700 dark:hover:text-emerald-300`}>
                     {d.label}
                   </Link>
                 </li>
@@ -78,8 +79,8 @@ export default function Home() {
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Link href="/anunciar" className="rounded-xl bg-amber-700 px-5 py-3 font-semibold text-white shadow-sm hover:bg-amber-800 hover:shadow-md">Cadastrar grátis</Link>
-          <Link href="/para-estabelecimentos" className="rounded-xl border border-zinc-300 px-5 py-3 font-semibold hover:border-zinc-400 hover:bg-white dark:border-zinc-700 dark:hover:bg-zinc-900">Saiba mais</Link>
+          <Link href="/anunciar" className={`${btnPrimary} px-5 py-3 sm:text-base`}>Cadastrar grátis</Link>
+          <Link href="/para-estabelecimentos" className={`${btn} px-5 py-3 font-semibold sm:text-base`}>Saiba mais</Link>
         </div>
       </section>
     </main>

@@ -35,14 +35,15 @@ export async function ingestAttractions(db: SupabaseClient, records: NormalizedA
       continue;
     }
 
+    // Upsert pelo slug: o slug leva o id do OSM, então um igual é a órfã que ficou sem source_record numa falha anterior.
     const { data: created, error } = await db
       .from("attractions")
-      .insert({
+      .upsert({
         ...fields,
         slug: `${slugify(r.name)}-${r.integrationId}-${r.externalId.replace(/\W+/g, "")}`,
         description: r.description, description_source: r.description ? "osm" : null,
         confidence: 0.6, verification_status: "nao_verificado",
-      })
+      }, { onConflict: "slug" })
       .select("id")
       .single();
     if (error) throw error;

@@ -4,11 +4,11 @@ import dynamic from "next/dynamic";
 import Form from "next/form";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { formatDistance, MAX_RADIUS_KM, RADIUS_OPTIONS_KM, type LatLng } from "@/modules/geo/coords";
 import { SORT_LABELS, SORTS } from "@/modules/accommodations/sort";
 import { formatBRL } from "@/lib/format";
-import { btnPrimary, field } from "@/lib/ui";
+import { actionLink, btnPrimary, field, notice } from "@/lib/ui";
 import type { MapPoint } from "@/components/MapView";
 import type { ExploreParams } from "./page";
 import { CollectionProgress } from "./CollectionProgress";
@@ -49,14 +49,19 @@ type Props = {
   attractions: NearbyItem[];
   collection?: { total: number; done: number; failing: number; oldestCollectedAt: string | null };
   facets?: Facet[];
+  accessible?: number;
+  // Bloco patrocinado (renderizado no servidor): fica fora da lista orgânica e não entra na ordenação.
+  sponsored?: ReactNode;
   error?: string;
   initialQuery?: string;
   initialChoices?: GeoResult[];
 };
 
 const input = field;
+// Filtro tocável: o checkbox continua visível dentro do rótulo (estado lido pelo leitor de tela); cantos xl porque alguns rótulos quebram linha.
+const pick = "inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-zinc-200 bg-white/70 px-3 py-1.5 text-sm text-zinc-700 has-checked:border-emerald-700 has-checked:bg-emerald-50 has-checked:text-emerald-900 max-sm:min-h-11 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300 dark:has-checked:border-emerald-600 dark:has-checked:bg-emerald-950 dark:has-checked:text-emerald-200";
 
-export function Explorer({ params, options, center, accommodations, attractions, collection, facets = [], error, initialQuery, initialChoices = [] }: Props) {
+export function Explorer({ params, options, center, accommodations, attractions, collection, facets = [], accessible = 0, sponsored, error, initialQuery, initialChoices = [] }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [query, setQuery] = useState(initialQuery ?? (center?.label === "Ponto no mapa" ? "" : (center?.label ?? "")));
@@ -67,6 +72,16 @@ export function Explorer({ params, options, center, accommodations, attractions,
   const [custom, setCustom] = useState(!RADIUS_OPTIONS_KM.includes(radiusKm as (typeof RADIUS_OPTIONS_KM)[number]));
 
   // Mantém filtros, ordem e modo de exibição ao trocar o ponto ou o raio.
+  // "Escolha o ponto no mapa" (celular): depois de abrir a aba Mapa, leva o mapa à vista e o foco a ele.
+  const toMap = useRef(false);
+  useEffect(() => {
+    if (params.vista !== "mapa" || !toMap.current) return;
+    toMap.current = false;
+    const el = document.getElementById("mapa");
+    el?.scrollIntoView({ block: "start" });
+    el?.focus({ preventScroll: true });
+  }, [params.vista]);
+
   function navigate(changes: Record<string, string>) {
     const next = new URLSearchParams(window.location.search);
     for (const [k, v] of Object.entries(changes)) next.set(k, v);
@@ -135,11 +150,15 @@ export function Explorer({ params, options, center, accommodations, attractions,
               onBlur={(e) => changeRadius(Number(e.target.value))}
               onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), changeRadius(Number(e.currentTarget.value)))} />
           )}
-          <span className="text-zinc-500">ou clique no mapa</span>
+          <span className={`text-zinc-500 ${center ? "max-lg:hidden" : ""}`}>ou clique no mapa</span>
+          {/* No celular o mapa fica na aba "Mapa" depois da primeira busca. */}
+          {center && view !== "mapa" && (
+            <button type="button" onClick={() => { toMap.current = true; navigate({ vista: "mapa" }); }} className={`${actionLink} min-h-11 lg:hidden`}>ou escolha o ponto no mapa</button>
+          )}
         </div>
       </form>
 
-      {message && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">{message}</p>}
+      {message && <p role="alert" className={notice}>{message}</p>}
 
       {choices.length > 0 && (
         <div>
@@ -156,24 +175,26 @@ export function Explorer({ params, options, center, accommodations, attractions,
 
       {center && (
         <>
-          <Filters params={params} options={options} facets={facets} />
-          <nav aria-label="Modo de exibição" className="flex self-start rounded-xl bg-zinc-100 p-1 text-sm dark:bg-zinc-900">
+          <Filters params={params} options={options} facets={facets} accessible={accessible} />
+          <div role="group" aria-label="Modo de exibição" className="flex w-full rounded-xl bg-zinc-100 p-1 text-sm sm:w-auto sm:self-start dark:bg-zinc-900">
             {(["lista", "cards", "mapa"] as const).map((v) => (
-              <button key={v} onClick={() => navigate({ vista: v })} aria-pressed={view === v}
-                className={`rounded-lg px-4 py-1.5 font-medium ${view === v ? "bg-emerald-700 text-white shadow-sm" : "text-zinc-600 hover:text-foreground dark:text-zinc-400"}`}>
+              <button key={v} type="button" onClick={() => navigate({ vista: v })} aria-pressed={view === v}
+                className={`min-h-10 flex-1 rounded-lg px-4 font-medium max-sm:min-h-11 sm:flex-none ${view === v ? "bg-emerald-700 text-white shadow-sm" : "text-zinc-600 hover:text-foreground dark:text-zinc-400"}`}>
                 {{ lista: "Lista", cards: "Cards", mapa: "Mapa" }[v]}
               </button>
             ))}
-          </nav>
+          </div>
         </>
       )}
+
+      {center && sponsored}
 
       {center && collection && collection.done < collection.total && (
         <CollectionProgress lat={center.lat} lng={center.lng} r={radiusKm} initial={collection} />
       )}
 
       {view === "mapa" && center ? (
-        <div className="h-[70vh] overflow-hidden rounded-2xl border border-zinc-200/80 shadow-sm dark:border-zinc-800">{map}</div>
+        <div id="mapa" tabIndex={-1} aria-label="Mapa da região: clique para escolher o ponto" className="h-[70dvh] min-h-80 scroll-mt-24 overflow-hidden rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 border border-zinc-200/80 shadow-sm dark:border-zinc-800">{map}</div>
       ) : (
         <div className="grid flex-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <section aria-label="Resultados" aria-busy={pending} className={pending ? "opacity-60" : undefined}>
@@ -191,54 +212,64 @@ export function Explorer({ params, options, center, accommodations, attractions,
               Hospedagens e endereços: OpenStreetMap (ODbL) via Overpass e <a className="underline" href="https://nominatim.org/">Nominatim</a>. Mapa: OpenFreeMap © OpenMapTiles © colaboradores do OpenStreetMap.
             </p>
           </section>
-          <div className="h-[60vh] overflow-hidden rounded-2xl border border-zinc-200/80 shadow-sm lg:sticky lg:top-20 lg:h-[calc(100vh-7rem)] dark:border-zinc-800">{map}</div>
+          <div className={`${center ? "hidden lg:block" : ""} h-[60vh] overflow-hidden rounded-2xl border border-zinc-200/80 shadow-sm lg:sticky lg:top-20 lg:h-[calc(100vh-7rem)] dark:border-zinc-800`}>{map}</div>
         </div>
       )}
     </div>
   );
 }
 
-function Filters({ params, options, facets }: Pick<Props, "params" | "options"> & { facets: Facet[] }) {
-  const active = (params.tipo?.length ?? 0) + (params.comod?.length ?? 0) + (params.nota ? 1 : 0) + (params.pmin || params.pmax ? 1 : 0) + (params.cat?.length ?? 0) + (params.gratis ? 1 : 0);
+function Filters({ params, options, facets, accessible }: Pick<Props, "params" | "options"> & { facets: Facet[]; accessible: number }) {
+  const active = (params.tipo?.length ?? 0) + (params.comod?.length ?? 0) + (params.nota ? 1 : 0) + (params.pmin || params.pmax ? 1 : 0) + (params.cat?.length ?? 0) + (params.gratis ? 1 : 0) + (params.acessivel ? 1 : 0);
   const keep = { lat: params.lat, lng: params.lng, r: params.r, label: params.label, vista: params.vista };
   return (
     <details className="rounded-2xl border border-zinc-200/80 bg-white/60 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900/50" open={active > 0}>
-      <summary className="cursor-pointer text-sm font-semibold">Filtros e ordenação{active > 0 && ` (${active} ativos)`}</summary>
+      <summary className="-my-3 cursor-pointer py-3 text-sm font-semibold">Filtros e ordenação{active > 0 && ` (${active} ${active === 1 ? "ativo" : "ativos"})`}</summary>
       <Form action="/explorar" scroll={false} className="mt-3 flex flex-col gap-4 text-sm">
         {Object.entries(keep).map(([k, v]) => <input key={k} type="hidden" name={k} value={String(v ?? "")} />)}
         <fieldset>
-          <legend className="mb-1 font-medium">Tipo de hospedagem</legend>
-          <div className="flex flex-wrap gap-x-4 gap-y-1">
+          <legend className="mb-2 font-medium">Tipo de hospedagem</legend>
+          <div className="flex flex-wrap gap-2">
             {options.types.map((t) => (
-              <label key={t.id} className="flex items-center gap-1.5">
+              <label key={t.id} className={pick}>
                 <input type="checkbox" name="tipo" value={t.id} defaultChecked={params.tipo?.includes(t.id)} /> {t.label}
               </label>
             ))}
           </div>
         </fieldset>
         <fieldset>
-          <legend className="mb-1 font-medium">Comodidades</legend>
-          <div className="flex flex-wrap gap-x-4 gap-y-1">
+          <legend className="mb-2 font-medium">Comodidades</legend>
+          <div className="flex flex-wrap gap-2">
             {options.amenities.map((a) => (
-              <label key={a.id} className="flex items-center gap-1.5">
+              <label key={a.id} className={pick}>
                 <input type="checkbox" name="comod" value={a.id} defaultChecked={params.comod?.includes(a.id)} /> {a.label}
               </label>
             ))}
           </div>
         </fieldset>
-        {facets.length > 0 && (
+        {/* Filtro ligado pela URL fica visível mesmo sem atrações na área, para poder ser desligado. */}
+        {(facets.length > 0 || params.gratis || params.acessivel) && (
           <fieldset>
-            <legend className="mb-1 font-medium">Atrações encontradas na área</legend>
-            <div className="flex flex-wrap gap-x-4 gap-y-1">
+            <legend className="mb-2 font-medium">Atrações encontradas na área</legend>
+            <div className="flex flex-wrap gap-2">
               {facets.map((f) => (
-                <label key={f.id} className="flex items-center gap-1.5">
+                <label key={f.id} className={pick}>
                   <input type="checkbox" name="cat" value={f.id} defaultChecked={params.cat?.includes(f.id)} /> {f.label} <span className="text-zinc-500">({f.count})</span>
                 </label>
               ))}
-              <label className="flex items-center gap-1.5 font-medium">
+              <label className={`${pick} font-medium`}>
                 <input type="checkbox" name="gratis" value="1" defaultChecked={params.gratis} /> Só entrada gratuita
               </label>
+              {/* Com o filtro ligado a caixa fica visível mesmo sem marcação, para poder desligar. */}
+              {(accessible > 0 || params.acessivel) && (
+                <label className={`${pick} font-medium`}>
+                  <input type="checkbox" name="acessivel" value="1" defaultChecked={params.acessivel} aria-describedby="acessivel-nota" /> Acessível a cadeirantes <span className="font-normal text-zinc-500">({accessible})</span>
+                </label>
+              )}
             </div>
+            {(accessible > 0 || params.acessivel) && (
+              <p id="acessivel-nota" className="mt-2 text-xs text-zinc-500">Acessível a cadeirantes: segundo o OpenStreetMap; sem marcação não quer dizer inacessível.</p>
+            )}
           </fieldset>
         )}
         <div className="flex flex-wrap items-end gap-4">
@@ -249,17 +280,17 @@ function Filters({ params, options, facets }: Pick<Props, "params" | "options"> 
             </select>
           </label>
           <label className="flex flex-col gap-1">Diária mín. (R$)
-            <input type="number" name="pmin" min={0} defaultValue={params.pmin ?? ""} className={`${input} w-28`} />
+            <input type="number" inputMode="numeric" name="pmin" min={0} defaultValue={params.pmin ?? ""} className={`${input} w-28`} />
           </label>
           <label className="flex flex-col gap-1">Diária máx. (R$)
-            <input type="number" name="pmax" min={0} defaultValue={params.pmax ?? ""} className={`${input} w-28`} />
+            <input type="number" inputMode="numeric" name="pmax" min={0} defaultValue={params.pmax ?? ""} className={`${input} w-28`} />
           </label>
           <label className="flex flex-col gap-1">Ordenar por
             <select name="ordem" defaultValue={params.ordem} className={input}>
               {SORTS.map((s) => <option key={s} value={s}>{SORT_LABELS[s]}</option>)}
             </select>
           </label>
-          <button type="submit" className={btnPrimary}>Aplicar</button>
+          <button type="submit" className={`${btnPrimary} w-full sm:w-auto`}>Aplicar</button>
         </div>
         <p className="text-xs text-zinc-500">Filtros de preço e avaliação mostram só hospedagens com esse dado informado por uma fonte.</p>
       </Form>
@@ -283,7 +314,7 @@ function ResultSection({ title, items, center, cards, basePath }: { title: strin
         </ul>
       )}
       {items.length > shown && (
-        <button onClick={() => setShown((n) => n + PAGE * 2)} className="mt-3 text-sm font-medium text-emerald-700 underline dark:text-emerald-400">
+        <button onClick={() => setShown((n) => n + PAGE * 2)} className={`${actionLink} mt-3 min-h-11 text-sm`}>
           Mostrar mais {Math.min(PAGE * 2, items.length - shown)} de {items.length - shown} restantes
         </button>
       )}
@@ -326,18 +357,18 @@ function ResultItem({ item, center, card, href }: { item: NearbyItem; center: La
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
       <div className="flex justify-between gap-2">
         <Link href={href} className="font-semibold leading-snug hover:text-emerald-700 dark:hover:text-emerald-400">{item.name}</Link>
-        <span className="shrink-0 text-sm text-zinc-600 dark:text-zinc-400">{formatDistance(item.distance_m)}</span>
+        <span className="shrink-0 text-right text-sm text-zinc-600 dark:text-zinc-400">{formatDistance(item.distance_m)} <span className="block text-xs text-zinc-500 min-[400px]:inline">linha reta</span></span>
       </div>
       <span className="text-sm text-zinc-500">
         {[item.typeLabel, item.city, item.state].filter(Boolean).join(" · ")}
-        {item.moderation === "pendente" && <span className="ml-2 rounded bg-amber-100 px-1.5 text-xs text-amber-900">Em análise</span>}
+        {item.moderation === "pendente" && <span className={`ml-2 inline-flex rounded-full border border-amber-200 bg-amber-50 px-2 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200`}>Em análise</span>}
       </span>
       {item.min_price != null && <span className="text-sm">a partir de <strong className="text-amber-700 dark:text-amber-400">{formatBRL(item.min_price)}</strong> por diária</span>}
       {item.fee && <span className="text-sm">Entrada {item.fee === "gratuito" ? "gratuita" : "paga"} <span className="text-zinc-500">(não verificado)</span></span>}
       {road ? (
-        <span className="text-sm">{road}</span>
+        <span className="text-sm text-zinc-700 dark:text-zinc-300">{road}</span>
       ) : (
-        <button onClick={loadRoad} disabled={loading} className="-my-1 self-start py-1.5 text-sm text-emerald-700 underline disabled:opacity-60 dark:text-emerald-400">
+        <button onClick={loadRoad} disabled={loading} className={`${actionLink} -my-1.5 inline-flex min-h-11 items-center self-start text-sm disabled:opacity-60`}>
           {loading ? "Calculando…" : "Ver distância por estrada"}
         </button>
       )}

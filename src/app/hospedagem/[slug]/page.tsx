@@ -3,16 +3,37 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { formatBRL, formatDateTime } from "@/lib/format";
-import { confidenceLabel, VERIFICATION_LABELS } from "@/lib/verification";
+import { confidenceLabel, offerStatusLabel, priceFreshness, VERIFICATION_LABELS } from "@/lib/verification";
+import { withoutOwnerManaged } from "@/lib/place-details";
 import { PlaceMap } from "@/components/PlaceMap";
+import { QuoteMessage } from "@/components/QuoteMessage";
 import { ListingGallery, PlaceDetails, PlacePhoto } from "@/components/PlaceMedia";
 import { ListingEditor } from "@/components/ListingEditor";
 import { ListingPhotosManager } from "@/components/ListingPhotosManager";
 import { getCurrentUser } from "@/lib/auth/user";
 import { PlaceTools } from "@/components/user/PlaceTools";
 import { Reviews } from "@/components/user/Reviews";
+import { actionLink, btn, btnPrimary } from "@/lib/ui";
 
 const BASIS: Record<string, string> = { diaria: "por diária", total: "total", pessoa: "por pessoa", mensal: "por mês", temporada: "por temporada" };
+
+type OfferConditions = { check_in: string | null; check_out: string | null; guests: number | null; taxes_included: boolean | null; fees: number | null; conditions: string | null };
+// Mesmo texto de condições na tabela (sm+) e nos cartões (celular).
+const offerConditions = (o: OfferConditions) =>
+  [o.check_in && o.check_out && `${o.check_in} a ${o.check_out}`, o.guests && `${o.guests} hóspede(s)`,
+    o.taxes_included === true ? "taxas incluídas" : o.taxes_included === false ? "taxas à parte" : null,
+    o.fees != null && `taxas ${formatBRL(Number(o.fees))}`, o.conditions].filter(Boolean).join(" · ") || "—";
+
+// Idade do preço; o do responsável diz quando ele informou, não que o PertoDali conferiu.
+function PriceAge({ offer, now }: { offer: { integration_id: string; price: unknown; last_checked_at: string }; now: Date }) {
+  const { label, stale } = priceFreshness(offer.last_checked_at, now);
+  return (
+    <>
+      {offer.integration_id === "owner" ? `informado pelo estabelecimento em ${new Date(offer.last_checked_at).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}` : label}
+      {stale && offer.price != null && <span className="block text-amber-700 dark:text-amber-400">pode ter mudado, confirme com o estabelecimento</span>}
+    </>
+  );
+}
 
 export default function Page({ params }: PageProps<"/hospedagem/[slug]">) {
   return (
@@ -56,6 +77,7 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
 
   const priced = (offers ?? []).filter((o) => o.price != null);
   const best = priced[0]; // ofertas já vêm ordenadas por preço
+  const now = new Date(); // já em tempo de requisição: o componente leu cookies acima
   const h2 = "mb-4 text-2xl";
 
   return (
@@ -90,7 +112,7 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
             )}
             {claimable && (
               <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                É o responsável por este lugar? <Link href={`/reivindicar/${a.slug}`} className="font-medium text-emerald-700 underline dark:text-emerald-400">Reivindique este cadastro</Link>: é grátis, e você passa a enviar fotos, preço e contatos.
+                É o responsável por este lugar? <Link href={`/reivindicar/${a.slug}`} className={`${actionLink} inline-flex min-h-11 items-center`}>Reivindique este cadastro</Link>: é grátis, e você passa a enviar fotos, preço e contatos.
               </p>
             )}
           </div>
@@ -119,15 +141,36 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
             )}
           </section>
 
-          <PlaceDetails details={a.details as Record<string, string> | null} />
+          <PlaceDetails details={a.owner_id ? withoutOwnerManaged(a.details as Record<string, string> | null) : (a.details as Record<string, string> | null)} />
 
           <section id="precos" className="scroll-mt-24">
             <h2 className={h2}>Preços encontrados</h2>
             {offers?.length ? (
-              <div className="overflow-x-auto rounded-2xl border border-zinc-200/80 dark:border-zinc-800">
+              <>
+                {/* Celular: um cartão por oferta, com o mesmo conteúdo da tabela (sem rolagem lateral). */}
+                <ul className="flex flex-col gap-3 sm:hidden">
+                  {offers.map((o) => (
+                    <li key={o.id} className="rounded-2xl border border-zinc-200/80 bg-white p-4 text-sm dark:border-zinc-800 dark:bg-zinc-900">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                        <span className="font-semibold">{(o.integrations as unknown as { name: string }).name}</span>
+                        <span className="text-zinc-600 dark:text-zinc-400">{offerStatusLabel(o.verification_status, o.price != null && priceFreshness(o.last_checked_at, now).stale)}</span>
+                      </div>
+                      <p className="mt-2">
+                        {o.price != null ? <><strong className="font-display text-2xl font-semibold text-amber-700 dark:text-amber-400">{formatBRL(Number(o.price))}</strong> {BASIS[o.price_basis ?? ""]}</> : "Preço não informado"}
+                      </p>
+                      <dl className="mt-2 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1 text-zinc-600 dark:text-zinc-400">
+                        <dt className="text-zinc-500">Condições</dt><dd>{offerConditions(o)}</dd>
+                        <dt className="text-zinc-500">Consulta</dt><dd title={formatDateTime(o.last_checked_at)}><PriceAge offer={o} now={now} /></dd>
+                      </dl>
+                      {o.url && <a href={`/ir?t=oferta&id=${o.id}`} rel="noopener nofollow" target="_blank" className={`${actionLink} mt-1 inline-flex min-h-11 items-center`}>{o.price != null ? "ver oferta" : "ver preço no site"}</a>}
+                    </li>
+                  ))}
+                </ul>
+                {/* sm+: tabela; se ainda rolar de lado em coluna estreita, a área é focável e rotulada. */}
+                <div role="region" aria-label="Tabela de preços encontrados" tabIndex={0} className="hidden overflow-x-auto rounded-2xl border border-zinc-200/80 sm:block dark:border-zinc-800">
                 <table className="w-full text-left text-sm">
                   <thead className="bg-zinc-50 text-zinc-500 dark:bg-zinc-900">
-                    <tr><th className="px-4 py-3 font-medium">Fonte</th><th className="px-4 font-medium">Preço</th><th className="px-4 font-medium">Condições</th><th className="px-4 font-medium">Situação</th><th className="px-4 font-medium">Consulta</th></tr>
+                    <tr><th scope="col" className="px-4 py-3 font-medium">Fonte</th><th scope="col" className="px-4 font-medium">Preço</th><th scope="col" className="px-4 font-medium">Condições</th><th scope="col" className="px-4 font-medium">Situação</th><th scope="col" className="px-4 font-medium">Consulta</th></tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-200/80 dark:divide-zinc-800">
                     {offers.map((o) => (
@@ -137,18 +180,15 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
                           {o.price != null ? <><strong>{formatBRL(Number(o.price))}</strong> {BASIS[o.price_basis ?? ""]}</> : "—"}
                           {o.url && <> · <a href={`/ir?t=oferta&id=${o.id}`} rel="noopener nofollow" target="_blank" className="underline">{o.price != null ? "ver" : "ver preço no site"}</a></>}
                         </td>
-                        <td className="px-4">
-                          {[o.check_in && o.check_out && `${o.check_in} a ${o.check_out}`, o.guests && `${o.guests} hóspede(s)`,
-                            o.taxes_included === true ? "taxas incluídas" : o.taxes_included === false ? "taxas à parte" : null,
-                            o.fees != null && `taxas ${formatBRL(Number(o.fees))}`, o.conditions].filter(Boolean).join(" · ") || "—"}
-                        </td>
-                        <td className="px-4">{VERIFICATION_LABELS[o.verification_status]}</td>
-                        <td className="px-4">{formatDateTime(o.last_checked_at)}</td>
+                        <td className="px-4">{offerConditions(o)}</td>
+                        <td className="px-4">{offerStatusLabel(o.verification_status, o.price != null && priceFreshness(o.last_checked_at, now).stale)}</td>
+                        <td className="px-4" title={formatDateTime(o.last_checked_at)}><PriceAge offer={o} now={now} /></td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
+                </div>
+              </>
             ) : (
               <p className="text-sm text-zinc-500">Nenhuma fonte autorizada informou preços ainda.</p>
             )}
@@ -198,21 +238,23 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
               <>
                 <p className="text-sm text-zinc-500">A partir de</p>
                 <p className="font-display text-3xl font-semibold text-amber-700 dark:text-amber-400">{formatBRL(Number(best.price))} <span className="font-sans text-sm font-normal text-zinc-500">{BASIS[best.price_basis ?? ""]}</span></p>
-                <p className="mt-1 text-xs text-zinc-500">{(best.integrations as unknown as { name: string }).name} · {formatDateTime(best.last_checked_at)}</p>
+                <p className="mt-1 text-xs text-zinc-500">{(best.integrations as unknown as { name: string }).name} · <PriceAge offer={best} now={now} /></p>
                 <a href="#precos" className="mt-3 inline-block text-sm font-medium text-emerald-700 underline dark:text-emerald-400">Ver todos os preços</a>
               </>
             ) : (
               <p className="text-sm text-zinc-500">Nenhum preço informado por fonte autorizada. Consulte direto com o estabelecimento.</p>
             )}
             <div className="mt-4 flex flex-col gap-2">
-              {a.phone && <a href={`tel:${a.phone.replace(/[^\d+]/g, "")}`} className="rounded-xl bg-amber-700 px-4 py-2.5 text-center text-sm font-semibold text-white shadow-sm hover:bg-amber-800 hover:shadow-md">Ligar · {a.phone}</a>}
-              {a.website && <a href={a.website} rel="noopener nofollow" target="_blank" className="rounded-xl border border-zinc-300 px-4 py-2.5 text-center text-sm font-semibold hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Site oficial</a>}
+              {(a.phone || a.website || !!Object.keys(social).length) && <p className="text-xs text-zinc-500">{a.owner_id ? "Contatos informados pelo estabelecimento" : "Contatos segundo o OpenStreetMap"}</p>}
+              {a.phone && <a href={`tel:${a.phone.replace(/[^\d+]/g, "")}`} className={`${btnPrimary} min-h-11 text-center`}>Ligar · {a.phone}</a>}
+              {a.website && <a href={a.website} rel="noopener nofollow" target="_blank" className={`${btn} min-h-11 text-center font-semibold`}>Site oficial</a>}
               {Object.entries(social).map(([k, v]) => (
                 <a key={k} href={v.startsWith("http") ? v : `https://${k}.com/${v.replace(/^@/, "")}`} rel="noopener nofollow" target="_blank" className="text-center text-sm capitalize text-zinc-600 underline dark:text-zinc-400">{k}</a>
               ))}
               {!a.phone && !a.website && !Object.keys(social).length && <p className="text-sm text-zinc-500">Nenhum contato informado pelas fontes.</p>}
             </div>
           </div>
+          <QuoteMessage name={a.name} phone={a.phone} />
           <div className="h-56 overflow-hidden rounded-2xl border border-zinc-200/80 dark:border-zinc-800"><PlaceMap id={a.id} name={a.name} lat={point.lat} lng={point.lng} /></div>
           <div className="flex flex-col gap-1 text-sm">
             <Link href={`/explorar?lat=${point.lat.toFixed(5)}&lng=${point.lng.toFixed(5)}&r=10&label=${encodeURIComponent(a.name)}`} className="font-medium text-emerald-700 hover:underline dark:text-emerald-400">
