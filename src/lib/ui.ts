@@ -12,4 +12,6 @@ export const notice = "rounded-xl border border-amber-200 bg-amber-50 p-3 text-s
 export const chipBase = "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 text-sm";
 export const chip = `${chipBase} border-zinc-200 bg-white/70 text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300`;
 export const chipOn = `${chipBase} border-emerald-700 bg-emerald-700 text-white dark:border-emerald-600`;
-export const actionLink = "font-medium text-emerald-700 underline underline-offset-2 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300";
+// Balão aberto com o atributo HTML popover (sem JS): centrado na tela; "balao" dá a entrada de 150 ms (globals.css).
+export const popoverBox = "balao m-auto w-[min(20rem,calc(100vw-2rem))] rounded-xl border border-zinc-200 bg-white p-3 text-sm leading-relaxed text-zinc-700 shadow-lg backdrop:bg-zinc-950/10 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300";
+export const actionLink ="font-medium text-emerald-700 underline underline-offset-2 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300";

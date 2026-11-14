@@ -1,10 +1,14 @@
+import { ViewTransition } from "react";
 import { placeDetails } from "@/lib/place-details";
 import { NoPhoto } from "./NoPhoto";
+
+// P1. Mesmo nome que a foto do card no Explorar (Explorer.tsx): a foto "vira" a da página na navegação.
+const photoTransition = (id: string) => `foto-${id}`;
 
 type Photo = { name: string; photo_url: string | null; photo_page_url: string | null; photo_author: string | null; photo_license: string | null };
 
 // Foto livre do Wikimedia Commons, sempre com autor, licença e link (exigência das licenças CC).
-export function PlacePhoto({ place, kind, category, label }: { place: Photo; kind: "hospedagem" | "atracao"; category?: string | null; label?: string }) {
+export function PlacePhoto({ place, kind, category, label, id }: { place: Photo; kind: "hospedagem" | "atracao"; category?: string | null; label?: string; id?: string }) {
   if (!place.photo_url) {
     // Sem foto livre: ilustração do tipo e, em atrações, o caminho para quem fotografou o lugar (hospedagens têm a reivindicação).
     return (
@@ -18,8 +22,10 @@ export function PlacePhoto({ place, kind, category, label }: { place: Photo; kin
   }
   return (
     <figure>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={place.photo_url} alt={`Foto de ${place.name}`} className="max-h-[30rem] w-full rounded-2xl object-cover" />
+      <ViewTransition name={id ? photoTransition(id) : undefined} share={id ? "morph" : undefined} default="none">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={place.photo_url} alt={`Foto de ${place.name}`} className="max-h-[30rem] w-full rounded-2xl object-cover" />
+      </ViewTransition>
       <figcaption className="mt-1 text-xs text-zinc-500">
         Foto: {place.photo_author} · {place.photo_license} ·{" "}
         <a href={place.photo_page_url ?? "#"} rel="noopener nofollow" target="_blank" className="underline">Wikimedia Commons</a>
@@ -55,12 +61,14 @@ export function Thumb({ url, size = 48 }: { url: string | null | undefined; size
 }
 
 // Fotos enviadas pelo próprio estabelecimento: a primeira em destaque, as demais em grade.
-export function ListingGallery({ name, photos }: { name: string; photos: { id: string; url: string }[] }) {
+export function ListingGallery({ name, photos, id }: { name: string; photos: { id: string; url: string }[]; id?: string }) {
   const [cover, ...rest] = photos;
   return (
     <figure className="flex flex-col gap-2">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={cover.url} alt={`Foto de ${name}`} className="max-h-[30rem] w-full rounded-2xl object-cover" />
+      <ViewTransition name={id ? photoTransition(id) : undefined} share={id ? "morph" : undefined} default="none">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={cover.url} alt={`Foto de ${name}`} className="max-h-[30rem] w-full rounded-2xl object-cover" />
+      </ViewTransition>
       {!!rest.length && (
         <div className="grid grid-cols-4 gap-2">
           {rest.map((p, i) => (
