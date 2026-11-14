@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { btn, btnPrimary, field } from "@/lib/ui";
+import { SwapIcon } from "./SwapIcon";
 import { MAX_GUESTS, quoteMessage, whatsappUrl } from "@/modules/accommodations/quote";
 
 // Datas e hóspedes ficam só neste navegador: nada é gravado nem enviado ao PertoDali.
@@ -19,6 +20,7 @@ export function QuoteMessage({ name, phone }: { name: string; phone: string | nu
     if (!text) return;
     await navigator.clipboard.writeText(text);
     setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   }
 
   return (
@@ -34,7 +36,7 @@ export function QuoteMessage({ name, phone }: { name: string; phone: string | nu
         {text ? (
           <>
             <p className="whitespace-pre-line rounded-xl bg-zinc-50 p-3 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">{text}</p>
-            <button type="button" onClick={copy} className={btn}>{copied ? "Mensagem copiada" : "Copiar mensagem"}</button>
+            <button type="button" onClick={copy} className={btn}><SwapIcon icon="copiar" done={copied} />{copied ? "Mensagem copiada" : "Copiar mensagem"}</button>
             {wa && (
               <>
                 <a href={wa} rel="noopener nofollow" target="_blank" className={btnPrimary}>Abrir no WhatsApp</a>

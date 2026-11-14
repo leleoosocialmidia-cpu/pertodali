@@ -2,20 +2,29 @@
 
 import { useState } from "react";
 import { btn } from "@/lib/ui";
+import { SwapIcon } from "@/components/SwapIcon";
 
 export function ShareButton() {
-  const [copied, setCopied] = useState(false);
+  const [done, setDone] = useState<"" | "Compartilhado" | "Link copiado">("");
   async function share() {
     const url = window.location.href;
     if (navigator.share) {
-      await navigator.share({ title: document.title, url }).catch(() => undefined);
-      return;
+      // Cancelar a folha de compartilhamento rejeita a promessa: aí não mostra o check.
+      const ok = await navigator.share({ title: document.title, url }).then(() => true, () => false);
+      if (!ok) return;
+      setDone("Compartilhado");
+    } else {
+      await navigator.clipboard.writeText(url);
+      setDone("Link copiado");
     }
-    await navigator.clipboard.writeText(url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setTimeout(() => setDone(""), 2000);
   }
-  return <button onClick={share} className={btn}>{copied ? "Link copiado" : "Compartilhar"}</button>;
+  return (
+    <button onClick={share} className={btn}>
+      <SwapIcon icon="compartilhar" done={!!done} />
+      <span aria-live="polite">{done || "Compartilhar"}</span>
+    </button>
+  );
 }
 
 // Versão para imprimir ou salvar em PDF (o navegador oferece "Salvar como PDF").

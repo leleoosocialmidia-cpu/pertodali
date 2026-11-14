@@ -17,6 +17,9 @@ type Props = {
   legend?: boolean;
   // Página de um lugar: a marca do tipo, maior, faz o papel do pino.
   single?: boolean;
+  // P4. Lista e mapa ligados: o mapa avisa o ponto sob o mouse e recebe em `highlight` a função que destaca um ponto.
+  onHover?: (id: string | null) => void;
+  highlight?: { current: ((id: string | null) => void) | null };
 };
 
 // O bundler não emite o worker do MapLibre; o postinstall copia o arquivo para public/vendor.
@@ -69,37 +72,62 @@ function data(center: LatLng | null, radiusKm: number, points: MapPoint[]) {
       type: "FeatureCollection" as const,
       features: points.map((p) => ({
         type: "Feature" as const,
-        properties: { name: p.name, kind: p.kind, photo: p.photo_url ?? "" },
+        properties: { id: p.id, name: p.name, kind: p.kind, photo: p.photo_url ?? "" },
         geometry: { type: "Point" as const, coordinates: [p.lng, p.lat] },
       })),
     },
   };
 }
 
-export default function MapView({ center, radiusKm, points, onPick, legend, single }: Props) {
+export default function MapView({ center, radiusKm, points, onPick, legend, single, onHover, highlight }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const marker = useRef<maplibregl.Marker | null>(null);
   const onPickRef = useRef(onPick);
   onPickRef.current = onPick;
+  const onHoverRef = useRef(onHover);
+  onHoverRef.current = onHover;
   const latest = useRef({ center, radiusKm, points, single });
   latest.current = { center, radiusKm, points, single };
 
   useEffect(() => {
     const m = new maplibregl.Map({ container: container.current!, style: STYLE, center: BRAZIL, zoom: 3.3 });
     map.current = m;
+    // Ponto destacado agora (lista ↔ mapa).
+    let lit: string | null = null;
+    function light(id: string | null) {
+      if (id === lit || !m.getSource("points")) return;
+      if (lit !== null) m.setFeatureState({ source: "points", id: lit }, { hover: false });
+      lit = id;
+      if (id !== null) m.setFeatureState({ source: "points", id }, { hover: true });
+    }
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }));
 
     m.on("load", () => {
       const d = data(latest.current.center, latest.current.radiusKm, latest.current.points);
       m.addSource("radius", { type: "geojson", data: d.radius });
-      m.addSource("points", { type: "geojson", data: d.points });
+      m.addSource("points", { type: "geojson", data: d.points, promoteId: "id" });
       m.addLayer({ id: "radius-fill", type: "fill", source: "radius", paint: { "fill-color": "#165335", "fill-opacity": 0.08 } });
       m.addLayer({ id: "radius-line", type: "line", source: "radius", paint: { "line-color": "#165335", "line-width": 2 } });
       // Prefixo "pd-": o estilo do OpenFreeMap já tem ícones com nomes como "attraction".
       for (const kind of Object.keys(MARKERS) as PlaceKind[]) {
         if (!m.hasImage(`pd-${kind}`)) m.addImage(`pd-${kind}`, markerImage(MARKERS[kind]), { pixelRatio: 4 });
       }
+      // Halo sob a marca, aceso pelo feature-state (sem redesenhar os dados).
+      m.addLayer({
+        id: "points-halo",
+        type: "circle",
+        source: "points",
+        paint: {
+          "circle-radius": 13,
+          "circle-color": "#1c1a17",
+          "circle-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.18, 0],
+          "circle-stroke-width": 2,
+          "circle-stroke-color": "#1c1a17",
+          "circle-stroke-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.7, 0],
+        },
+      });
+      if (highlight) highlight.current = light;
       m.addLayer({
         id: "points",
         type: "symbol",
@@ -130,10 +158,27 @@ export default function MapView({ center, radiusKm, points, onPick, legend, sing
       onPickRef.current({ lat: e.lngLat.lat, lng: e.lngLat.lng });
     });
     m.on("mouseenter", "points", () => (m.getCanvas().style.cursor = "pointer"));
-    m.on("mouseleave", "points", () => (m.getCanvas().style.cursor = ""));
+    m.on("mouseleave", "points", () => {
+      m.getCanvas().style.cursor = "";
+      if (lit !== null) onHoverRef.current?.(null);
+      light(null);
+    });
+    // Do mapa para a lista só com mouse: no toque não há hover, e o gesto é do arrastar/zoom do mapa.
+    if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      m.on("mousemove", "points", (e) => {
+        const id = e.features?.[0]?.id;
+        if (id === undefined || String(id) === lit) return;
+        light(String(id));
+        onHoverRef.current?.(String(id));
+      });
+    }
 
-    return () => m.remove();
-  }, []);
+    return () => {
+      if (highlight) highlight.current = null;
+      m.remove();
+    };
+    // highlight é um useRef do Explorer (estável): o mapa não é recriado.
+  }, [highlight]);
 
   function sync(m: maplibregl.Map) {
     const { center, radiusKm, points, single } = latest.current;

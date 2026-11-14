@@ -11,7 +11,8 @@ const navLink = `inline-flex ${navBase}`;
 // Fixo no topo com fundo translúcido: a navegação fica à mão sem cobrir o conteúdo.
 export function Header() {
   return (
-    <header className="sticky top-0 z-50 border-b print:hidden border-zinc-200/60 bg-background/75 backdrop-blur-xl dark:border-zinc-800/60">
+    // header-rola: sombra fina ao rolar a página (CSS puro, globals.css).
+    <header className="header-rola sticky top-0 z-50 border-b print:hidden border-zinc-200/60 bg-background/75 backdrop-blur-xl dark:border-zinc-800/60">
       <nav aria-label="Principal" className="mx-auto flex max-w-7xl items-center justify-between gap-0.5 px-2 py-3 min-[460px]:gap-2 min-[460px]:px-3 sm:gap-3 sm:px-6">
         {/* Abaixo de 460 px (antes do símbolo, 400 px já estourava com login): símbolo de 18 px e nome em 16 px, para o símbolo caber em 360 px com "Premium" e o nome da conta. */}
         <Link href="/" aria-label="PertoDali, página inicial" className="inline-flex min-h-11 shrink-0 items-center gap-1 font-display text-base font-semibold tracking-tight text-emerald-700 hover:opacity-80 dark:text-emerald-400 min-[460px]:gap-1.5 min-[460px]:text-xl sm:text-2xl">

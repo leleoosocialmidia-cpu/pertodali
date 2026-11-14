@@ -2,13 +2,13 @@
 
 import dynamic from "next/dynamic";
 import Form from "next/form";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, ViewTransition, type ReactNode } from "react";
 import { formatDistance, MAX_RADIUS_KM, RADIUS_OPTIONS_KM, type LatLng } from "@/modules/geo/coords";
 import { SORT_LABELS, SORTS } from "@/modules/accommodations/sort";
 import { formatBRL } from "@/lib/format";
-import { actionLink, btnPrimary, field, notice } from "@/lib/ui";
+import { actionLink, btnPrimary, chip, field, notice } from "@/lib/ui";
 import type { MapPoint } from "@/components/MapView";
 import { showsKind, type MapLayer } from "@/modules/geo/map-kinds";
 import type { ExploreParams } from "./page";
@@ -123,7 +123,16 @@ export function Explorer({ params, options, center, accommodations, attractions,
     ...attractions.map((a) => ({ ...a, kind: "attraction" as const })),
   ].filter((p) => showsKind(params.mapa, p.kind));
   const view = params.vista;
-  const map = <MapView center={center} radiusKm={radiusKm} points={points} legend onPick={(p) => go({ ...p, label: "Ponto no mapa" })} />;
+
+  // P4. Lista e mapa sem re-renderizar a lista: o mapa entrega em mapHighlight a função que acende um ponto,
+  // e o ponto sob o mouse marca o item direto no DOM (data-hover), sem rolar a página.
+  const mapHighlight = useRef<((id: string | null) => void) | null>(null);
+  const hover = (id: string | null) => mapHighlight.current?.(id);
+  function markItem(id: string | null) {
+    document.querySelector("[data-hover]")?.removeAttribute("data-hover");
+    if (id) document.querySelector(`[data-place="${CSS.escape(id)}"]`)?.setAttribute("data-hover", "");
+  }
+  const map = <MapView center={center} radiusKm={radiusKm} points={points} legend onPick={(p) => go({ ...p, label: "Ponto no mapa" })} onHover={markItem} highlight={mapHighlight} />;
 
   // Link (não botão): a escolha fica na URL e funciona sem JavaScript.
   function layerHref(layer?: MapLayer) {
@@ -199,11 +208,13 @@ export function Explorer({ params, options, center, accommodations, attractions,
           <nav aria-label="Mostrar no mapa" className={`${view === "mapa" ? "flex" : "hidden lg:flex"} w-full rounded-xl bg-zinc-100 p-1 text-sm sm:w-auto sm:self-start dark:bg-zinc-900`}>
             {([[undefined, "Ambos"], ["hospedagens", "Hospedagens"], ["atracoes", "Atrações"]] as const).map(([layer, label]) => (
               <Link key={label} href={layerHref(layer)} scroll={false} aria-current={params.mapa === layer ? "true" : undefined}
-                className={`inline-flex min-h-11 flex-1 items-center justify-center rounded-lg px-4 font-medium sm:flex-none ${params.mapa === layer ? "bg-emerald-700 text-white shadow-sm" : "text-zinc-600 hover:text-foreground dark:text-zinc-400"}`}>
+                className={`relative inline-flex min-h-11 flex-1 items-center justify-center rounded-lg px-4 font-medium sm:flex-none ${params.mapa === layer ? "bg-emerald-700 text-white shadow-sm" : "text-zinc-600 hover:text-foreground dark:text-zinc-400"}`}>
                 {label}
+                <PendingDot />
               </Link>
             ))}
           </nav>
+          <ActiveFilters params={params} options={options} facets={facets} searchParams={searchParams} />
         </>
       )}
 
@@ -217,15 +228,21 @@ export function Explorer({ params, options, center, accommodations, attractions,
         <div id="mapa" tabIndex={-1} aria-label="Mapa da região: clique para escolher o ponto" className="h-[70dvh] min-h-80 scroll-mt-24 overflow-hidden rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 border border-zinc-200/80 shadow-sm dark:border-zinc-800">{map}</div>
       ) : (
         <div className="grid flex-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-          <section aria-label="Resultados" aria-busy={pending} className={pending ? "opacity-60" : undefined}>
+          <section aria-label="Resultados" aria-busy={pending} className={`relative ${pending ? "opacity-60" : ""}`}>
+            {/* P3. Barra fina enquanto a busca anda: posição absoluta (não empurra a lista) e uma só passada de 400 ms. */}
+            {pending && (
+              <div aria-hidden="true" className="absolute inset-x-0 -top-2 h-0.5 overflow-hidden rounded-full bg-emerald-100 dark:bg-emerald-950">
+                <div className="h-full origin-left animate-barra bg-emerald-600" />
+              </div>
+            )}
             {center && (
               <>
                 <p className="text-sm text-zinc-600 dark:text-zinc-400">
                   Até {radiusKm} km de <strong>{center.label}</strong>. Distâncias em linha reta.
                   {collection?.oldestCollectedAt && <> Dados coletados desde {new Date(collection.oldestCollectedAt).toLocaleDateString("pt-BR")}.</>}
                 </p>
-                <ResultSection title="Hospedagens" items={accommodations} center={center} cards={view === "cards"} basePath="/hospedagem" />
-                <ResultSection title="Atrações" items={attractions} center={center} cards={view === "cards"} basePath="/atracao" />
+                <ResultSection title="Hospedagens" items={accommodations} center={center} cards={view === "cards"} basePath="/hospedagem" onHover={hover} />
+                <ResultSection title="Atrações" items={attractions} center={center} cards={view === "cards"} basePath="/atracao" onHover={hover} />
               </>
             )}
             <p className="mt-6 text-xs text-zinc-500">
@@ -245,7 +262,9 @@ function Filters({ params, options, facets, accessible }: Pick<Props, "params" |
   return (
     <details className="rounded-2xl border border-zinc-200/80 bg-white/60 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900/50" open={active > 0}>
       <summary className="-my-3 cursor-pointer py-3 text-sm font-semibold">Filtros e ordenação{active > 0 && ` (${active} ${active === 1 ? "ativo" : "ativos"})`}</summary>
-      <Form action="/explorar" scroll={false} className="mt-3 flex flex-col gap-4 text-sm">
+      {/* key: os campos usam defaultChecked; ao remover um filtro pelos selos, o formulário recomeça com a URL nova. */}
+      <Form key={JSON.stringify([params.tipo, params.comod, params.nota, params.pmin, params.pmax, params.cat, params.gratis, params.acessivel, params.ordem])}
+        action="/explorar" scroll={false} className="mt-3 flex flex-col gap-4 text-sm">
         {Object.entries(keep).map(([k, v]) => <input key={k} type="hidden" name={k} value={String(v ?? "")} />)}
         <fieldset>
           <legend className="mb-2 font-medium">Tipo de hospedagem</legend>
@@ -320,9 +339,17 @@ function Filters({ params, options, facets, accessible }: Pick<Props, "params" |
 
 const PAGE = 24;
 
-function ResultSection({ title, items, center, cards, basePath }: { title: string; items: NearbyItem[]; center: LatLng; cards: boolean; basePath: string }) {
+function ResultSection({ title, items, center, cards, basePath, onHover }: { title: string; items: NearbyItem[]; center: LatLng; cards: boolean; basePath: string; onHover: (id: string | null) => void }) {
   // Centenas de resultados numa área grande: mostra aos poucos (o mapa sempre mostra todos).
   const [shown, setShown] = useState(PAGE);
+  // P8. Índice do primeiro item novo ("Mostrar mais" ou troca de região). No primeiro carregamento nada anima (a foto pode ser o LCP).
+  const [from, setFrom] = useState<number | null>(null);
+  const region = `${center.lat},${center.lng}`;
+  const [lastRegion, setLastRegion] = useState(region);
+  if (region !== lastRegion) {
+    setLastRegion(region);
+    setFrom(0);
+  }
   return (
     <section className="mt-6">
       <h2 className="text-2xl">{title} <span className="font-sans text-base font-normal text-zinc-500">({items.length})</span></h2>
@@ -330,11 +357,11 @@ function ResultSection({ title, items, center, cards, basePath }: { title: strin
         <p className="mt-1 text-sm text-zinc-500">Nada encontrado com estes critérios.</p>
       ) : (
         <ul className={cards ? "mt-4 grid gap-4 sm:grid-cols-2" : "mt-3 flex flex-col"}>
-          {items.slice(0, shown).map((item) => <ResultItem key={item.id} item={item} center={center} card={cards} href={`${basePath}/${item.slug}${basePath === "/atracao" ? `?de=${center.lat.toFixed(5)},${center.lng.toFixed(5)}` : ""}`} />)}
+          {items.slice(0, shown).map((item, i) => <ResultItem key={item.id} item={item} center={center} card={cards} onHover={onHover} enter={from !== null && i >= from ? i - from : undefined} href={`${basePath}/${item.slug}${basePath === "/atracao" ? `?de=${center.lat.toFixed(5)},${center.lng.toFixed(5)}` : ""}`} />)}
         </ul>
       )}
       {items.length > shown && (
-        <button onClick={() => setShown((n) => n + PAGE * 2)} className={`${actionLink} mt-3 min-h-11 text-sm`}>
+        <button onClick={() => { setFrom(shown); setShown((n) => n + PAGE * 2); }} className={`${actionLink} mt-3 min-h-11 text-sm`}>
           Mostrar mais {Math.min(PAGE * 2, items.length - shown)} de {items.length - shown} restantes
         </button>
       )}
@@ -342,7 +369,7 @@ function ResultSection({ title, items, center, cards, basePath }: { title: strin
   );
 }
 
-function ResultItem({ item, center, card, href }: { item: NearbyItem; center: LatLng; card: boolean; href: string }) {
+function ResultItem({ item, center, card, href, onHover, enter }: { item: NearbyItem; center: LatLng; card: boolean; href: string; onHover: (id: string | null) => void; enter?: number }) {
   const [road, setRoad] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -360,13 +387,23 @@ function ResultItem({ item, center, card, href }: { item: NearbyItem; center: La
   }
 
   return (
-    <li className={card
-      ? "group flex flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-3 shadow-sm hover:-translate-y-0.5 hover:border-emerald-300/70 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-800"
-      : "group flex gap-4 rounded-xl px-2 py-3 hover:bg-white dark:hover:bg-zinc-900"}>
+    <li data-place={item.id}
+      // P4. Só mouse e teclado: no toque não há hover e o gesto é da rolagem.
+      onPointerEnter={(e) => e.pointerType === "mouse" && onHover(item.id)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && onHover(null)}
+      onFocus={() => onHover(item.id)} onBlur={() => onHover(null)}
+      // P8. Cascata curta só para itens novos: 40 ms entre eles, no máximo 200 ms de atraso.
+      style={enter === undefined ? undefined : ({ "--i": Math.min(enter, 5) } as React.CSSProperties)}
+      className={`${enter === undefined ? "" : "animate-entra [animation-delay:calc(var(--i)*40ms)] "}${card
+      ? "group flex flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-3 shadow-sm hover:-translate-y-0.5 hover:border-emerald-300/70 hover:shadow-lg data-hover:border-emerald-300/70 data-hover:bg-emerald-50 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-emerald-800 dark:data-hover:bg-emerald-950/60"
+      : "group flex gap-4 rounded-xl px-2 py-3 hover:bg-white data-hover:bg-emerald-50 dark:hover:bg-zinc-900 dark:data-hover:bg-emerald-950/60"}`}>
       {card && (item.photo_url ? (
         // Foto livre do Wikimedia Commons; autor e licença na página do lugar.
-        // eslint-disable-next-line @next/next/no-img-element
-        <div className="mb-3 overflow-hidden rounded-xl"><img src={item.photo_url} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" /></div>
+        // P1. Mesmo nome da foto da página do lugar (PlaceMedia.tsx): a foto "vira" a da página.
+        <ViewTransition name={`foto-${item.id}`} share="morph" default="none">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <div className="mb-3 overflow-hidden rounded-xl"><img src={item.photo_url} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" /></div>
+        </ViewTransition>
       ) : (
         <div className="mb-3"><NoPhoto kind={href.startsWith("/hospedagem") ? "hospedagem" : "atracao"} category={item.category_id} label={item.typeLabel} /></div>
       ))}
@@ -394,5 +431,53 @@ function ResultItem({ item, center, card, href }: { item: NearbyItem; center: La
       )}
       </div>
     </li>
+  );
+}
+
+// P3. Ponto no link de camada enquanto a navegação dele está pendente (posição absoluta: não muda a largura do link).
+function PendingDot() {
+  const { pending } = useLinkStatus();
+  return <span aria-hidden="true" className={`absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-current transition-opacity ${pending ? "opacity-100" : "opacity-0"}`} />;
+}
+
+// P5. Filtros ativos como selos removíveis: cada um é um link para a URL sem aquele valor (funciona sem JS).
+type Drop = [string, string?][];
+function ActiveFilters({ params, options, facets, searchParams }: Pick<Props, "params" | "options"> & { facets: Facet[]; searchParams: URLSearchParams }) {
+  const name = (list: Option[], id: string) => list.find((o) => o.id === id)?.label ?? id;
+  const chips: { text: string; drop: Drop }[] = [
+    ...(params.tipo ?? []).map((id) => ({ text: name(options.types, id), drop: [["tipo", id]] as Drop })),
+    ...(params.comod ?? []).map((id) => ({ text: name(options.amenities, id), drop: [["comod", id]] as Drop })),
+    ...(params.cat ?? []).map((id) => ({ text: name(facets, id), drop: [["cat", id]] as Drop })),
+  ];
+  if (params.nota) chips.push({ text: `Nota ${params.nota.toLocaleString("pt-BR")}+`, drop: [["nota"]] });
+  if (params.pmin || params.pmax) {
+    const { pmin, pmax } = params;
+    const text = pmin && pmax ? `${formatBRL(pmin)} a ${formatBRL(pmax)}` : pmax ? `Até ${formatBRL(pmax)}` : `A partir de ${formatBRL(pmin ?? 0)}`;
+    chips.push({ text, drop: [["pmin"], ["pmax"]] });
+  }
+  if (params.gratis) chips.push({ text: "Entrada gratuita", drop: [["gratis"]] });
+  if (params.acessivel) chips.push({ text: "Acessível a cadeirantes", drop: [["acessivel"]] });
+  if (!chips.length) return null;
+
+  function href(drop: Drop) {
+    const next = new URLSearchParams(searchParams);
+    for (const [k, v] of drop) next.delete(k, v);
+    next.delete("q");
+    return `/explorar?${next}`;
+  }
+  const all: Drop = ["tipo", "comod", "cat", "nota", "pmin", "pmax", "gratis", "acessivel"].map((k) => [k]);
+
+  return (
+    <ul aria-label="Filtros ativos" className="flex flex-wrap items-center gap-2">
+      {chips.map((c) => (
+        <li key={c.text}>
+          <Link href={href(c.drop)} scroll={false} aria-label={`Remover filtro ${c.text}`}
+            className={`${chip} max-sm:min-h-11 hover:border-emerald-300 hover:text-emerald-800 dark:hover:border-emerald-700 dark:hover:text-emerald-300`}>
+            {c.text} <span aria-hidden="true" className="text-base leading-none">×</span>
+          </Link>
+        </li>
+      ))}
+      <li><Link href={href(all)} scroll={false} className={`${actionLink} inline-flex min-h-11 items-center px-1 text-sm`}>Limpar todos</Link></li>
+    </ul>
   );
 }

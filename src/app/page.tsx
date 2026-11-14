@@ -115,11 +115,20 @@ function Paisagem() {
       <rect x="741" y="176" width="11" height="11" rx="1" className="fill-amber-300" />
       <rect x="767" y="180" width="12" height="18" rx="1" className="fill-emerald-800" />
       <path d="M0 290C200 262 420 258 640 272C860 286 1080 262 1260 266C1340 268 1400 274 1440 278V320H0Z" className="fill-emerald-900 dark:fill-emerald-950" />
-      <path d="M80 318C260 292 520 300 660 262S740 212 760 202" fill="none" strokeWidth="3.5" strokeDasharray="2 11" strokeLinecap="round" className="stroke-amber-300" />
-      <path d="M760 134C760 134 742 116 742 104a18 18 0 1 1 36 0c0 12-18 30-18 30Z" className="fill-amber-700" />
-      <circle cx="760" cy="104" r="7" className="fill-white" />
-      <path d="M563 90C563 90 549 76 549 67a14 14 0 1 1 28 0c0 9-14 23-14 23Z" className="fill-emerald-700 dark:fill-emerald-400" />
-      <circle cx="563" cy="67" r="5.5" className="fill-white dark:fill-emerald-950" />
+      {/* P10. Animação única ao abrir (CSS em globals.css): a trilha se revela da esquerda para a direita
+          (a trilha só avança em x, então uma máscara que cresce em scaleX "desenha" o tracejado) e os marcadores caem. */}
+      <mask id="trilha-mascara" maskUnits="userSpaceOnUse" x="0" y="0" width="1440" height="320">
+        <rect x="70" y="190" width="700" height="135" fill="#fff" className="trilha-revela" />
+      </mask>
+      <path d="M80 318C260 292 520 300 660 262S740 212 760 202" fill="none" strokeWidth="3.5" strokeDasharray="2 11" strokeLinecap="round" mask="url(#trilha-mascara)" className="stroke-amber-300" />
+      <g className="pino">
+        <path d="M563 90C563 90 549 76 549 67a14 14 0 1 1 28 0c0 9-14 23-14 23Z" className="fill-emerald-700 dark:fill-emerald-400" />
+        <circle cx="563" cy="67" r="5.5" className="fill-white dark:fill-emerald-950" />
+      </g>
+      <g className="pino pino-2">
+        <path d="M760 134C760 134 742 116 742 104a18 18 0 1 1 36 0c0 12-18 30-18 30Z" className="fill-amber-700" />
+        <circle cx="760" cy="104" r="7" className="fill-white" />
+      </g>
     </svg>
   );
 }

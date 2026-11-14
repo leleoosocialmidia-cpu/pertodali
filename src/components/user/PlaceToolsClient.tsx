@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useOptimistic, useState } from "react";
 import { ActionForm } from "./ActionForm";
 import { btn, field } from "@/lib/ui";
 import { addToList, saveReview, setAlert, toggleFavorite } from "@/modules/users/actions";
@@ -25,13 +25,22 @@ const hidden = (p: Props) => (
 
 export function PlaceToolsClient(p: Props) {
   const [newList, setNewList] = useState(p.lists.length === 0);
+  // P6. O favorito inverte na hora; se a ação falhar, volta sozinho ao valor do servidor e a mensagem do ActionForm aparece.
+  const [favorite, setFavorite] = useOptimistic(p.favorite);
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
-      <ActionForm action={toggleFavorite}>
+      <ActionForm action={(s, f) => { setFavorite(!favorite); return toggleFavorite(s, f); }}>
         {(pending) => (
           <>
             {hidden(p)}
-            <button disabled={pending} className={btn} aria-pressed={p.favorite}>{p.favorite ? "★ Nos favoritos" : "☆ Favoritar"}</button>
+            <button disabled={pending} className={btn} aria-pressed={favorite}>
+              {/* A estrela cresce uma vez só quando acabou de ser marcada (otimista, antes do servidor). */}
+              <svg aria-hidden="true" viewBox="0 0 16 16" className={`h-4 w-4 ${favorite ? "fill-amber-600 text-amber-600" : "fill-none"} ${favorite && !p.favorite ? "animate-pop" : ""}`}
+                stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round">
+                <path d="M8 1.6l1.95 4.1 4.45.55-3.27 3.07.84 4.43L8 11.6l-3.97 2.15.84-4.43L1.6 6.25l4.45-.55Z" />
+              </svg>
+              {favorite ? "Nos favoritos" : "Favoritar"}
+            </button>
           </>
         )}
       </ActionForm>

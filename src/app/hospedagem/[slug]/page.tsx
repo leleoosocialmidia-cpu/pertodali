@@ -9,6 +9,8 @@ import { PlaceMap } from "@/components/PlaceMap";
 import { QuoteMessage } from "@/components/QuoteMessage";
 import { ListingGallery, PlaceDetails, PlacePhoto } from "@/components/PlaceMedia";
 import { ListingEditor } from "@/components/ListingEditor";
+import { SourceBadge } from "@/components/SourceBadge";
+import { PlaceSkeleton } from "@/components/PlaceSkeleton";
 import { ListingPhotosManager } from "@/components/ListingPhotosManager";
 import { getCurrentUser } from "@/lib/auth/user";
 import { PlaceTools } from "@/components/user/PlaceTools";
@@ -38,7 +40,7 @@ function PriceAge({ offer, now }: { offer: { integration_id: string; price: unkn
 export default function Page({ params }: PageProps<"/hospedagem/[slug]">) {
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
-      <Suspense fallback={<p className="text-zinc-500">Carregando…</p>}>
+      <Suspense fallback={<PlaceSkeleton />}>
         <Accommodation params={params} />
       </Suspense>
     </main>
@@ -58,7 +60,7 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
 
   const [{ data: amenities }, { data: sources }, { data: offers }, { data: partners }, { data: photos }, user] = await Promise.all([
     supabase.from("accommodation_amenities").select("amenity_id, verification_status, amenities(label)").eq("accommodation_id", a.id),
-    supabase.from("source_records").select("id, source_url, verification_status, discovered_at, last_checked_at, integrations(name)").eq("accommodation_id", a.id),
+    supabase.from("source_records").select("id, integration_id, source_url, verification_status, discovered_at, last_checked_at, integrations(name)").eq("accommodation_id", a.id),
     supabase.from("accommodation_offers").select("id, integration_id, url, price, currency, price_basis, check_in, check_out, guests, taxes_included, fees, conditions, verification_status, last_checked_at, integrations(name)").eq("accommodation_id", a.id).order("price", { nullsFirst: false }),
     // Afiliados só ficam ligados com modelo de link cadastrado (regra do painel admin).
     supabase.from("integrations").select("id, name").eq("kind", "affiliate_link").eq("enabled", true),
@@ -102,7 +104,7 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex min-w-0 flex-col gap-10">
           <div className="flex flex-col gap-4">
-            {photos?.length ? <ListingGallery name={a.name} photos={photos} /> : <PlacePhoto place={a} kind="hospedagem" label={(a.accommodation_types as unknown as { label: string } | null)?.label} />}
+            {photos?.length ? <ListingGallery id={a.id} name={a.name} photos={photos} /> : <PlacePhoto id={a.id} place={a} kind="hospedagem" label={(a.accommodation_types as unknown as { label: string } | null)?.label} />}
             {canManage && <ListingPhotosManager accommodationId={a.id} photos={photos ?? []} />}
             {canManage && (
               <ListingEditor
@@ -218,18 +220,18 @@ async function Accommodation({ params }: Pick<PageProps<"/hospedagem/[slug]">, "
             </Suspense>
           </div>
 
-          <section>
+          {sources && sources.length > 0 && <section>
             <h2 className={h2}>Fontes</h2>
             <ul className="flex flex-col gap-2 text-sm text-zinc-600 dark:text-zinc-400">
               {sources?.map((s) => (
                 <li key={s.id}>
-                  <span className="font-medium text-foreground">{(s.integrations as unknown as { name: string }).name}</span>
+                  <SourceBadge id={s.id} integrationId={s.integration_id} name={(s.integrations as unknown as { name: string }).name} discoveredAt={s.discovered_at} checkedAt={s.last_checked_at} />
                   {s.source_url && <> — <a href={s.source_url} rel="noopener nofollow" target="_blank" className="break-all underline">registro original</a></>}
                   {" "}· {VERIFICATION_LABELS[s.verification_status]} · descoberto em {formatDateTime(s.discovered_at)} · última consulta {formatDateTime(s.last_checked_at)}
                 </li>
               ))}
             </ul>
-          </section>
+          </section>}
         </div>
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:self-start">

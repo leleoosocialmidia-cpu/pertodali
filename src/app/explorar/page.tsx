@@ -13,6 +13,7 @@ import { sortAccommodations, sortAttractions, SORTS, VIEWS } from "@/modules/acc
 import { Sponsored } from "@/components/Sponsored";
 import { mapLayer } from "@/modules/geo/map-kinds";
 import { Explorer, type NearbyItem } from "./Explorer";
+import { ResultsSkeleton } from "./ResultsSkeleton";
 
 export const metadata = { title: "Explorar" };
 // A coleta da região roda em after() depois da resposta e pode levar minutos.
@@ -45,7 +46,7 @@ export default function Page({ searchParams }: PageProps<"/explorar">) {
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-6">
       <h1 className="text-2xl font-semibold">Explorar a região</h1>
-      <Suspense fallback={<p className="text-zinc-500">Carregando…</p>}>
+      <Suspense fallback={<ResultsSkeleton />}>
         <Results searchParams={searchParams} />
       </Suspense>
     </main>

@@ -8,6 +8,8 @@ import { formatDistance, haversineMeters, openingHoursPtBr, parseCoordinates } f
 import { PlaceMap } from "@/components/PlaceMap";
 import { PlaceDetails, PlacePhoto } from "@/components/PlaceMedia";
 import { PlaceTools } from "@/components/user/PlaceTools";
+import { SourceBadge } from "@/components/SourceBadge";
+import { PlaceSkeleton } from "@/components/PlaceSkeleton";
 import { Reviews } from "@/components/user/Reviews";
 import { actionLink, btn, btnPrimary, chip, chipBase } from "@/lib/ui";
 
@@ -22,7 +24,7 @@ const SOURCE_NOTE: Record<string, string> = {
 export default function Page({ params, searchParams }: PageProps<"/atracao/[slug]">) {
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
-      <Suspense fallback={<p className="text-zinc-500">Carregando…</p>}>
+      <Suspense fallback={<PlaceSkeleton />}>
         <Attraction params={params} searchParams={searchParams} />
       </Suspense>
     </main>
@@ -42,7 +44,7 @@ async function Attraction({ params, searchParams }: PageProps<"/atracao/[slug]">
 
   const { data: sources } = await supabase
     .from("source_records")
-    .select("id, source_url, info_type, verification_status, discovered_at, last_checked_at, integrations(name)")
+    .select("id, integration_id, source_url, info_type, verification_status, discovered_at, last_checked_at, integrations(name)")
     .eq("attraction_id", a.id);
 
   const category = (a.attraction_categories as unknown as { label: string } | null)?.label;
@@ -66,7 +68,7 @@ async function Attraction({ params, searchParams }: PageProps<"/atracao/[slug]">
 
       <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-6">
-          <PlacePhoto place={a} kind="atracao" category={a.category_id} label={category} />
+          <PlacePhoto id={a.id} place={a} kind="atracao" category={a.category_id} label={category} />
 
           {a.description && (
             <section>
@@ -130,18 +132,18 @@ async function Attraction({ params, searchParams }: PageProps<"/atracao/[slug]">
         </Suspense>
       </div>
 
-      <section>
+      {sources && sources.length > 0 && <section>
         <h2 className="mb-4 text-2xl">Fontes</h2>
         <ul className="flex flex-col gap-2 text-sm text-zinc-600 dark:text-zinc-400">
           {sources?.map((s) => (
             <li key={s.id}>
-              <span className="font-medium text-foreground">{(s.integrations as unknown as { name: string }).name}</span> ({INFO_TYPE[s.info_type ?? ""] ?? s.info_type})
+              <SourceBadge id={s.id} integrationId={s.integration_id} name={(s.integrations as unknown as { name: string }).name} discoveredAt={s.discovered_at} checkedAt={s.last_checked_at} /> ({INFO_TYPE[s.info_type ?? ""] ?? s.info_type})
               {s.source_url && <> — <a href={s.source_url} rel="noopener nofollow" target="_blank" className="break-all underline">registro original</a></>}
               {" "}· {VERIFICATION_LABELS[s.verification_status]} · descoberto em {formatDateTime(s.discovered_at)} · última consulta {formatDateTime(s.last_checked_at)}
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
     </article>
   );
 }
