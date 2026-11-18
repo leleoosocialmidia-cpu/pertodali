@@ -2,7 +2,8 @@
 
 import { headers } from "next/headers";
 import { z } from "zod";
-import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { clientIp } from "@/lib/rate-limit";
+import { rateLimitShared } from "@/lib/rate-limit-shared";
 import { getCurrentUser } from "@/lib/auth/user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { FREE } from "@/modules/plans/limits";
@@ -28,14 +29,30 @@ export async function askAssistant(prev: AssistantState, form: FormData): Promis
   const left = await assistantTriesLeft(user.id, user.premium);
   if (left !== null && left <= 0) return { ...prev, triesLeft: 0, result: { ok: false, error: "Seus pedidos grátis acabaram. O assistente continua disponível no Premium." } };
 
-  // Cota gratuita da IA é pequena: limite por visitante.
-  if (!rateLimit(`ai:${clientIp(await headers())}`, 8, 60 * 60 * 1000)) {
+  // Cota gratuita da IA é pequena: limite por visitante, guardado no banco (vale para todas as instâncias).
+  if (!(await rateLimitShared(`ai:${clientIp(await headers())}`, 8, 60 * 60 * 1000))) {
     return { request: pedido.data, triesLeft: left, result: { ok: false, error: "Você atingiu o limite de pedidos ao assistente nesta hora. Use a busca ou tente mais tarde." } };
   }
 
+  // Reserva o uso ANTES de chamar a IA: pedidos simultâneos não passam todos pela contagem.
+  const reserved = user.premium ? null : await reserveFreeUse(user.id);
+  if (reserved === false) return { ...prev, triesLeft: 0, result: { ok: false, error: "Seus pedidos grátis acabaram. O assistente continua disponível no Premium." } };
+
   const request = ajuste.success && ajuste.data ? `${pedido.data}\nAjuste: ${ajuste.data}` : pedido.data;
-  const result = await runAssistant(request);
-  // Só conta o pedido que deu resposta: erro da IA não consome a degustação.
-  if (result.ok && !user.premium) await createAdminClient().from("assistant_uses").insert({ user_id: user.id });
+  const result = await runAssistant(request).catch((): AssistantResult => ({ ok: false, error: "O assistente não respondeu. Tente de novo." }));
+  // Erro da IA não consome a degustação: devolve a reserva.
+  if (!result.ok && typeof reserved === "number") await createAdminClient().from("assistant_uses").delete().eq("id", reserved);
   return { request, result, triesLeft: result.ok && left !== null ? left - 1 : left };
+}
+
+/** Grava o uso e confere a contagem depois. Se passou do limite, apaga o próprio registro e recusa.
+ *  Pedidos simultâneos no último uso podem ser recusados juntos, mas nunca passam do limite. */
+async function reserveFreeUse(userId: string): Promise<number | false> {
+  const db = createAdminClient();
+  const { data, error } = await db.from("assistant_uses").insert({ user_id: userId }).select("id").single();
+  if (error || !data) throw new Error(`assistant_uses: ${error?.message ?? "sem id"}`);
+  const { count } = await db.from("assistant_uses").select("id", { count: "exact", head: true }).eq("user_id", userId);
+  if ((count ?? 0) <= FREE.assistantTries) return data.id as number;
+  await db.from("assistant_uses").delete().eq("id", data.id);
+  return false;
 }

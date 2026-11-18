@@ -344,11 +344,13 @@ function ResultSection({ title, items, center, cards, basePath, onHover }: { tit
   const [shown, setShown] = useState(PAGE);
   // P8. Índice do primeiro item novo ("Mostrar mais" ou troca de região). No primeiro carregamento nada anima (a foto pode ser o LCP).
   const [from, setFrom] = useState<number | null>(null);
-  const region = `${center.lat},${center.lng}`;
+  // Região ou filtro novo muda a lista: a assinatura (centro, tamanho e primeiro item) detecta os dois.
+  const region = `${center.lat},${center.lng}|${items.length}|${items[0]?.id ?? ""}`;
   const [lastRegion, setLastRegion] = useState(region);
   if (region !== lastRegion) {
     setLastRegion(region);
     setFrom(0);
+    setShown(PAGE); // região nova recomeça do início, sem herdar o "Mostrar mais" da anterior
   }
   return (
     <section className="mt-6">
